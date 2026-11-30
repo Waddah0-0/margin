@@ -22,6 +22,9 @@ const DetectorIntro = lazy(() =>
 const HistoryResult = lazy(() =>
   import("./history/HistoryResult").then((m) => ({ default: m.HistoryResult })),
 );
+const SecretsResult = lazy(() =>
+  import("./secrets/SecretsResult").then((m) => ({ default: m.SecretsResult })),
+);
 const StorytellerResult = lazy(() =>
   import("./storyteller/StorytellerResult").then((m) => ({ default: m.StorytellerResult })),
 );
@@ -39,6 +42,7 @@ const views = new Map<string, ComponentType<ResultViewProps>>([
   ["ai-code-detector", DetectorResult],
   ["commit-graph", HistoryResult],
   ["data-storyteller", StorytellerResult],
+  ["secret-leaks", SecretsResult],
 ]);
 const intros = new Map<string, ComponentType<AgentIntroProps>>([["ai-code-detector", DetectorIntro]]);
 

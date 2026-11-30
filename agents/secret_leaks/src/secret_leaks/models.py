@@ -23,6 +23,7 @@ class SecretLeaksInput(AgentInput):
     scan_git_history: bool = Field(
         default=True,
         description="Scan recent git commit patches for introduced or deleted secrets.",
+        json_schema_extra={"x-prominent": True},
     )
     history_depth: int = Field(
         default=50,
@@ -41,10 +42,18 @@ class SecretLeaksInput(AgentInput):
     min_severity: Severity = Field(
         default="low",
         description="Minimum severity level to report ('low', 'medium', or 'high').",
+        json_schema_extra={"x-prominent": True},
     )
     allowlist_patterns: list[str] = Field(
         default_factory=list,
         description="Regular expressions matching values or lines to suppress.",
+    )
+    output_dir: str | None = Field(
+        default=None,
+        description=(
+            "Folder for exported reports (SARIF, CSV, HTML). Filled automatically in the web UI."
+        ),
+        json_schema_extra={"format": "output-dir"},
     )
 
     @field_validator("allowlist_patterns")
@@ -87,3 +96,4 @@ class SecretLeaksOutput(BaseModel):
     commits_scanned: int
     rules_triggered: list[str]
     matches: list[SecretMatchSummary]
+    files: list[str] = Field(default_factory=list, description="Exported report files written.")
