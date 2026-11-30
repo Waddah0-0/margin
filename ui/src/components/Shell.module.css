@@ -4,6 +4,19 @@
   border-bottom: 1px solid var(--rule);
 }
 
+.brandCell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.history {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .brand {
   display: inline-block;
   font-size: 19px;
@@ -32,6 +45,7 @@
   font-size: 14px;
   font-weight: 500;
   color: var(--ink-2);
+  user-select: none;
   transition: color var(--fast) var(--ease);
 }
 
@@ -65,7 +79,34 @@
 .tools {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+}
+
+.quickBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  font-size: 12px;
+  color: var(--ink-3);
+  transition:
+    color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
+}
+
+.quickBtn:hover {
+  border-color: var(--rule-2);
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.quickKey {
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .docs {
@@ -81,7 +122,7 @@
   color: var(--ink);
 }
 
-.theme {
+.iconBtn {
   display: grid;
   place-items: center;
   width: 28px;
@@ -93,9 +134,14 @@
     background-color var(--fast) var(--ease);
 }
 
-.theme:hover {
+.iconBtn:hover:not(:disabled) {
   background: var(--paper-sunk);
   color: var(--ink);
+}
+
+.iconBtn:disabled {
+  color: var(--rule-2);
+  cursor: default;
 }
 
 /* ---- footer ---- */
@@ -142,8 +188,12 @@
 @media (max-width: 760px) {
   .top {
     display: flex;
-    gap: 20px;
+    gap: 16px;
     height: 52px;
+  }
+
+  .brandCell {
+    gap: 6px;
   }
 
   .bar {
@@ -158,7 +208,8 @@
     padding: 16px 0;
   }
 
-  .docs {
+  .docs,
+  .quickKey {
     display: none;
   }
 }

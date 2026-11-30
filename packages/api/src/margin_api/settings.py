@@ -23,10 +23,13 @@ class ApiSettings(BaseSettings):
     max_body_bytes: int = 1_000_000
     # uploads from the web UI and the files runs write; a temporary folder when not set
     files_dir: str | None = None
+    # optional SQLite file to keep finished runs across restarts (in-memory only when unset)
+    history_path: str | None = None
     max_upload_bytes: int = 200_000_000
     llm_concurrency: int = 1  # runs of agents that use a model (a local model has one GPU)
     other_concurrency: int = 4  # runs of agents that do not
-    result_ttl_s: float = 3600.0  # finished runs are forgotten after this
+    # finished runs expire after this; None keeps them until max_runs
+    result_ttl_s: float | None = 3600.0
     max_runs: int = 1000  # stored runs, finished ones are dropped oldest first
     event_buffer: int = 200  # progress events kept per run for late subscribers
     cancel_grace_s: float = 30.0  # time a cancelled run gets to stop on its own

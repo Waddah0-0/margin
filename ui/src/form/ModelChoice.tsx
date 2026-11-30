@@ -24,12 +24,12 @@ export function ModelChoice({
   onChange: (v: RunModel | null) => void;
 }) {
   const settings = useLoad(fetchLLMSettings);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => Boolean(value));
   const data = settings.data;
 
   useEffect(() => {
-    if (!open) onChange(null);
-  }, [open, onChange]);
+    if (!open && value !== null) onChange(null);
+  }, [open, value, onChange]);
 
   if (!data) {
     return (

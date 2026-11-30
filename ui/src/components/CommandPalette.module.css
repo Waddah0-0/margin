@@ -1,0 +1,129 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: start center;
+  padding: min(14vh, 110px) 16px 24px;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--paper) 65%, transparent);
+  backdrop-filter: blur(2px);
+  cursor: default;
+}
+
+.dialog {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 100%);
+  border: 1px solid var(--rule-2);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.searchIcon {
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.input::placeholder {
+  color: var(--ink-3);
+}
+
+.kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--rule-2);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.list {
+  max-height: min(52vh, 380px);
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 82px 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 14px;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  transition: background-color var(--fast) var(--ease);
+}
+
+.item[data-active] {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.group {
+  font-size: 11px;
+  color: var(--ink-3);
+  text-align: right;
+  padding-right: 4px;
+}
+
+.itemIcon {
+  color: var(--ink-3);
+}
+
+.item[data-active] .itemIcon {
+  color: var(--ink);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.detail {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: 20px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-3);
+}

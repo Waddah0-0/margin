@@ -20,7 +20,7 @@ from collections import deque
 from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from margin_core import (
     AgentRegistry,
@@ -109,6 +109,13 @@ class _Pool:
             return None
 
 
+class RunHistoryStore(Protocol):
+    def load_all(self, limit: int = 500) -> list[Run]: ...
+    def save(self, run: Run) -> None: ...
+    def delete(self, run_id: str) -> None: ...
+    def close(self) -> None: ...
+
+
 class RunManager:
     def __init__(
         self,
@@ -117,11 +124,13 @@ class RunManager:
         *,
         on_forget: Callable[[str], None] | None = None,
         on_sweep: Callable[[], object] | None = None,
+        history: RunHistoryStore | None = None,
     ) -> None:
         self.registry = registry
         self.settings = settings
         self.on_forget = on_forget  # called with the id of each run that is forgotten
         self.on_sweep = on_sweep  # called on every sweep, for other housekeeping
+        self.history = history
         self.runs: dict[str, Run] = {}
         self.pools = {
             "llm": _Pool(settings.llm_concurrency),  # runs on the local model (one GPU)
@@ -132,6 +141,9 @@ class RunManager:
     # ---- lifecycle ------------------------------------------------------------------
 
     async def start(self) -> None:
+        if self.history is not None:
+            for run in self.history.load_all(limit=self.settings.max_runs):
+                self.runs.setdefault(run.id, run)
         self._sweeper = asyncio.create_task(self._sweep_forever())
 
     async def stop(self) -> None:
@@ -274,6 +286,11 @@ class RunManager:
         run.result = result
         run.finished_at = datetime.now(UTC)
         run.finished_monotonic = time.monotonic()
+        if self.history is not None:
+            try:
+                self.history.save(run)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Could not persist run %s: %s", run.id, exc)
         run.add_event("status", {"status": run.status})
         run.add_event(
             "result",
@@ -324,24 +341,34 @@ class RunManager:
             self._forget(finished.pop(0).id)
 
     def _forget(self, run_id: str) -> None:
-        if self.runs.pop(run_id, None) is not None and self.on_forget is not None:
-            self.on_forget(run_id)
+        if self.runs.pop(run_id, None) is not None:
+            if self.history is not None:
+                try:
+                    self.history.delete(run_id)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("Could not delete persisted run %s: %s", run_id, exc)
+            if self.on_forget is not None:
+                self.on_forget(run_id)
 
     def sweep(self) -> int:
         """Forget finished runs older than the TTL. Returns how many were removed."""
-        now = time.monotonic()
-        expired = [
-            r.id for r in self.runs.values()
-            if r.finished_monotonic is not None
-            and now - r.finished_monotonic > self.settings.result_ttl_s
-        ]  # fmt: skip
-        for run_id in expired:
-            self._forget(run_id)
+        expired: list[str] = []
+        ttl = self.settings.result_ttl_s
+        if ttl is not None:
+            now = time.monotonic()
+            expired = [
+                r.id for r in self.runs.values()
+                if r.finished_monotonic is not None and now - r.finished_monotonic > ttl
+            ]  # fmt: skip
+            for run_id in expired:
+                self._forget(run_id)
         if self.on_sweep is not None:
             self.on_sweep()
         return len(expired)
 
     async def _sweep_forever(self) -> None:
+        ttl = self.settings.result_ttl_s
+        interval = 60.0 if ttl is None else max(1.0, min(60.0, ttl))
         while True:
-            await asyncio.sleep(max(1.0, min(60.0, self.settings.result_ttl_s)))
+            await asyncio.sleep(interval)
             self.sweep()

@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { api, call, type UpdateStatus } from "../api/client";
+import { openExternal } from "../lib/desktop";
 import { Icon } from "./Icon";
 import styles from "./UpdateButton.module.css";
 
@@ -115,7 +116,7 @@ export function UpdateButton() {
   const handleClick = async () => {
     if (phase !== "idle") return;
     if (!status.can_install) {
-      if (status.release_url) {
+      if (status.release_url && !openExternal(status.release_url)) {
         window.open(status.release_url, "_blank", "noopener,noreferrer");
       }
       return;
@@ -227,6 +228,9 @@ export function UpdateButton() {
                 href={status.release_url}
                 target="_blank"
                 rel="noreferrer"
+                onClick={(e) => {
+                  if (status.release_url && openExternal(status.release_url)) e.preventDefault();
+                }}
                 onFocus={show}
                 onBlur={scheduleHide}
                 className={`link ${styles.link}`}

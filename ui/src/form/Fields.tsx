@@ -1,6 +1,7 @@
 import {
   type DragEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   useEffect,
   useId,
@@ -10,6 +11,7 @@ import {
 import { uploadFile } from "../api/client";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { pickFile, pickFolder, useDesktop } from "../lib/desktop";
 import { fileSize } from "../lib/format";
 import styles from "./Fields.module.css";
 import type { Field, FormValue } from "./schema";
@@ -57,8 +59,20 @@ function rangeHint(field: Field): string | undefined {
 
 export function TextField({ field, value, error, onChange, autoFocus }: FieldProps) {
   const id = useId();
+  const desktop = useDesktop();
   const numeric = field.kind === "integer" || field.kind === "number";
   const hint = numeric ? rangeHint(field) : undefined;
+  const canPickFolder =
+    desktop &&
+    field.kind === "text" &&
+    (field.name === "target" || /\blocal path\b|\bfolder\b|\bdirectory\b/i.test(field.description ?? ""));
+
+  const browseFolder = async (e: MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    const chosen = await pickFolder();
+    if (chosen) onChange(chosen);
+  };
+
   return (
     <div className={styles.group} data-width={numeric ? "short" : undefined}>
       <label className={styles.field}>
@@ -76,6 +90,17 @@ export function TextField({ field, value, error, onChange, autoFocus }: FieldPro
             spellCheck={false}
             autoComplete="off"
           />
+          {canPickFolder && (
+            <button
+              type="button"
+              className={styles.browseBtn}
+              onClick={browseFolder}
+              title="Choose a local folder"
+            >
+              <Icon name="folder" size={14} />
+              <span>Browse</span>
+            </button>
+          )}
           {hint && <span className={styles.suffix}>{hint}</span>}
         </span>
       </label>
@@ -279,6 +304,7 @@ type Upload =
  */
 export function FileField({ field, value, error, onChange }: FieldProps) {
   const id = useId();
+  const desktop = useDesktop();
   const input = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
   const [upload, setUpload] = useState<Upload>({ state: "idle" });
@@ -288,6 +314,21 @@ export function FileField({ field, value, error, onChange }: FieldProps) {
   const path = String(value ?? "");
 
   useEffect(() => () => abort.current?.abort(), []);
+
+  const choose = async () => {
+    if (desktop) {
+      setFailed(undefined);
+      const picked = await pickFile(field.accept);
+      if (picked) {
+        setUpload({ state: "done", name: picked.name, size: picked.size });
+        onChange(picked.path);
+        return;
+      }
+      // If bridge isn't attached yet, fall back to standard file input
+      if (window.pywebview?.api?.pick_file) return;
+    }
+    input.current?.click();
+  };
 
   const send = async (file: File) => {
     abort.current?.abort();
@@ -396,7 +437,7 @@ export function FileField({ field, value, error, onChange }: FieldProps) {
             <span className={styles.fileName}>{shown.name}</span>
             {shown.size !== undefined && <span className={styles.fileSize}>{fileSize(shown.size)}</span>}
             <span className={styles.fileActions}>
-              <Button variant="text" size="s" onClick={() => input.current?.click()}>
+              <Button variant="text" size="s" onClick={() => void choose()}>
                 Replace
               </Button>
               <Button variant="text" size="s" onClick={clear}>
@@ -408,7 +449,7 @@ export function FileField({ field, value, error, onChange }: FieldProps) {
           <div className={styles.empty}>
             <Icon name="upload" size={18} />
             <span>{dragging ? "Drop it here" : "Drop a file here, or"}</span>
-            <Button variant="outlined" size="s" onClick={() => input.current?.click()}>
+            <Button variant="outlined" size="s" onClick={() => void choose()}>
               Choose a file
             </Button>
             {field.accept && field.accept.length > 0 && (
@@ -422,7 +463,7 @@ export function FileField({ field, value, error, onChange }: FieldProps) {
         {problem ?? field.description}
       </p>
       <button type="button" className={styles.switchMode} onClick={() => setTyping(true)}>
-        Type a path on the server instead
+        {desktop ? "Type a file path instead" : "Type a path on the server instead"}
       </button>
     </div>
   );

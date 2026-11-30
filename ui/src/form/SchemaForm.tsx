@@ -1,10 +1,11 @@
-import { type FormEvent, useCallback, useMemo, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { type AgentInfo, ApiError, api, call } from "../api/client";
 import { Block } from "../components/Block";
 import { Button } from "../components/Button";
 import { CopyButton } from "../components/CopyButton";
 import { Icon } from "../components/Icon";
+import { clearDraft, loadDraft, saveDraft } from "../lib/drafts";
 import { FieldInput } from "./Fields";
 import { ModelChoice, type RunModel } from "./ModelChoice";
 import styles from "./SchemaForm.module.css";
@@ -44,12 +45,29 @@ export function SchemaForm({
 }) {
   const navigate = useNavigate();
   const fields = useMemo(() => fieldsFromSchema(agent.input_schema, agent.primary_input), [agent]);
-  const [values, setValues] = useState<FormValues>(() => ({ ...initialValues(fields), ...initial }));
+  const defaults = useMemo(() => initialValues(fields), [fields]);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const [values, setValues] = useState<FormValues>(() => {
+    if (initial) return { ...defaults, ...initial };
+    const draft = loadDraft(agent.id);
+    return draft ? { ...defaults, ...draft.values } : defaults;
+  });
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string>();
-  const [runModel, setRunModel] = useState<RunModel | null>(null);
+  const [runModel, setRunModel] = useState<RunModel | null>(() => {
+    if (initial) return null;
+    return loadDraft(agent.id)?.runModel ?? null;
+  });
   const chooseModel = useCallback((m: RunModel | null) => setRunModel(m), []);
+
+  // Persist unsaved edits so navigating to Settings and back restores the exact form state.
+  useEffect(() => {
+    const isDefault = runModel === null && JSON.stringify(values) === JSON.stringify(defaults);
+    if (isDefault) clearDraft(agent.id);
+    else saveDraft(agent.id, { values, runModel });
+  }, [agent.id, values, runModel, defaults]);
 
   const { payload, errors } = buildPayload(fields, values);
   const shownErrors = touched ? errors : {};
@@ -79,14 +97,23 @@ export function SchemaForm({
     }
   };
 
+  const onFormKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !submitting && !disabledReason) {
+      e.preventDefault();
+      formRef.current?.requestSubmit();
+    }
+  };
+
   const reset = () => {
-    setValues(initialValues(fields));
+    clearDraft(agent.id);
+    setValues(defaults);
+    setRunModel(null);
     setTouched(false);
     setServerError(undefined);
   };
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={formRef} onSubmit={submit} onKeyDown={onFormKeyDown} noValidate>
       {main.length > 0 && (
         <Block label="Input">
           <div className={styles.fields}>
@@ -149,7 +176,7 @@ export function SchemaForm({
             size="l"
             icon={submitting ? "spinner" : "play"}
             disabled={submitting || Boolean(disabledReason)}
-            title={disabledReason}
+            title={disabledReason ?? "Run (Ctrl+Enter)"}
           >
             {submitting ? "Starting" : "Run"}
           </Button>

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import {
   type AgentResult,
   type Answer,
@@ -10,6 +10,7 @@ import {
 import { Block } from "../components/Block";
 import { AnchorButton, Button } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { openRunFolder, saveRunFile, saveTextFile, useDesktop } from "../lib/desktop";
 import { download, duration, fileSize } from "../lib/format";
 import styles from "./GenericResult.module.css";
 import { JsonTree } from "./JsonTree";
@@ -122,38 +123,92 @@ export function StatusBanner({ result }: { result: AgentResult }) {
 }
 
 export function ExportButtons({ run, result }: { run: RunView; result: AgentResult }) {
+  const desktop = useDesktop();
+  const [savedKey, setSavedKey] = useState<string | null>(null);
   const base = `${result.agent_id}-${run.run_id.slice(0, 8)}`;
+  const files = run.files ?? [];
+
+  const markSaved = (key: string) => {
+    setSavedKey(key);
+    window.setTimeout(() => setSavedKey((k) => (k === key ? null : k)), 1800);
+  };
+
+  const handleSaveRunFile = async (name: string) => {
+    const saved = await saveRunFile(run.run_id, name);
+    if (saved) markSaved(`file:${name}`);
+  };
+
+  const handleSaveText = async (key: string, filename: string, content: string, mime: string) => {
+    if (desktop && window.pywebview?.api?.save_text_file) {
+      const saved = await saveTextFile(filename, content);
+      if (saved) markSaved(key);
+      return;
+    }
+    download(filename, content, mime);
+  };
+
   return (
     <div className={styles.exports}>
       {/* files the run wrote (a cleaned table, ...) come first: they are the run's own output */}
-      {(run.files ?? []).map((f) => (
-        <AnchorButton
-          key={f.name}
+      {files.map((f) =>
+        desktop && window.pywebview?.api?.save_run_file ? (
+          <Button
+            key={f.name}
+            variant="outlined"
+            size="s"
+            icon={savedKey === `file:${f.name}` ? "check" : "download"}
+            onClick={() => void handleSaveRunFile(f.name)}
+            title={`Save ${f.name} (${fileSize(f.size)})`}
+          >
+            {savedKey === `file:${f.name}` ? "Saved" : f.name}
+          </Button>
+        ) : (
+          <AnchorButton
+            key={f.name}
+            variant="outlined"
+            size="s"
+            icon="download"
+            href={runFileUrl(run.run_id, f.name)}
+            download={f.name}
+            title={`${f.name}, ${fileSize(f.size)}`}
+          >
+            {f.name}
+          </AnchorButton>
+        ),
+      )}
+      {desktop && files.length > 0 && (
+        <Button
           variant="outlined"
           size="s"
-          icon="download"
-          href={runFileUrl(run.run_id, f.name)}
-          download={f.name}
-          title={`${f.name}, ${fileSize(f.size)}`}
+          icon="folder"
+          onClick={() => void openRunFolder(run.run_id)}
+          title="Open output folder in Explorer"
         >
-          {f.name}
-        </AnchorButton>
-      ))}
+          Open folder
+        </Button>
+      )}
       <Button
         variant="outlined"
         size="s"
-        icon="download"
-        onClick={() => download(`${base}.json`, `${JSON.stringify(result, null, 2)}\n`, "application/json")}
+        icon={savedKey === "json" ? "check" : "download"}
+        onClick={() =>
+          void handleSaveText(
+            "json",
+            `${base}.json`,
+            `${JSON.stringify(result, null, 2)}\n`,
+            "application/json",
+          )
+        }
       >
-        JSON
+        {savedKey === "json" ? "Saved" : "JSON"}
       </Button>
       <Button
         variant="outlined"
         size="s"
-        icon="download"
-        onClick={() => download(`${base}.md`, toMarkdown(result), "text/markdown")}
+        icon={savedKey === "md" ? "check" : "download"}
+        onClick={() => void handleSaveText("md", `${base}.md`, toMarkdown(result), "text/markdown")}
       >
-        Markdown
+        {savedKey === "md" ? "Saved" : "Markdown"}
       </Button>
       <Button
         variant="text"

@@ -39,6 +39,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from margin_api import __version__
 from margin_api.files import OUTPUT_FORMAT, FileStore, RunFile, fields_with_format
+from margin_api.history import RunStore
 from margin_api.jobs import NotWaitingError, Run, RunManager, RunStatus
 from margin_api.llm_settings import router as llm_settings_router
 from margin_api.settings import ApiSettings, load_settings
@@ -74,6 +75,10 @@ class HealthStatus(BaseModel):
     git_available: bool = Field(
         default=True,
         description="Whether git was found on PATH for agents that inspect repositories.",
+    )
+    desktop: bool = Field(
+        default=False,
+        description="Whether the API is running inside the desktop app.",
     )
 
 
@@ -244,16 +249,20 @@ def create_app(
     update_checker: UpdateChecker | None = None,
     on_install_update: Callable[[Path], None] | None = None,
     updates_dir: Path | None = None,
+    desktop: bool = False,
 ) -> FastAPI:
     settings = settings or load_settings()
     registry = registry or default_registry()
     checker = update_checker or UpdateChecker()
     store = FileStore(settings.files_dir)
+    history = RunStore(settings.history_path) if settings.history_path else None
+    upload_ttl = settings.result_ttl_s if settings.result_ttl_s is not None else 86400.0
     manager = RunManager(
         registry,
         settings,
         on_forget=store.forget_run,
-        on_sweep=lambda: store.sweep_uploads(settings.result_ttl_s),
+        on_sweep=lambda: store.sweep_uploads(upload_ttl),
+        history=history,
     )
 
     @asynccontextmanager
@@ -263,6 +272,8 @@ def create_app(
             yield
         finally:
             await manager.stop()
+            if history is not None:
+                history.close()
             store.close()
 
     app = FastAPI(
@@ -275,6 +286,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.manager = manager
+    app.state.file_store = store
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -320,7 +332,9 @@ def create_app(
 
     @app.get("/health", response_model=HealthStatus, tags=["meta"])
     def health() -> HealthStatus:
-        return HealthStatus(status="ok", version=__version__, git_available=git_check())
+        return HealthStatus(
+            status="ok", version=__version__, git_available=git_check(), desktop=desktop
+        )
 
     @app.get("/updates", response_model=UpdateStatus, tags=["meta"])
     async def check_updates(

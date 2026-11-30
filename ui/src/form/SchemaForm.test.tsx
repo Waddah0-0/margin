@@ -35,7 +35,10 @@ function renderForm() {
   return render(<RouterProvider router={router} />);
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 describe("SchemaForm", () => {
   it("puts the primary input first and optional fields under More options", () => {
@@ -68,5 +71,23 @@ describe("SchemaForm", () => {
     expect(request.url).toMatch(/\/agents\/echo\/runs$/);
     expect(await request.json()).toEqual({ message: "hello" });
     expect(await screen.findByText("run page")).toBeTruthy();
+  });
+
+  it("preserves unsaved form drafts across remounts and clears them on Reset", async () => {
+    const user = userEvent.setup();
+    const first = renderForm();
+
+    await user.type(screen.getAllByRole("textbox")[0] as HTMLElement, "https://github.com/psf/requests");
+    first.unmount();
+
+    // Remounting restores the typed link
+    renderForm();
+    const input = screen.getAllByRole("textbox")[0] as HTMLInputElement;
+    expect(input.value).toBe("https://github.com/psf/requests");
+
+    // Reset clears both the input and the stored draft
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(input.value).toBe("");
+    expect(localStorage.getItem("margin.draft.echo")).toBeNull();
   });
 });

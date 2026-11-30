@@ -115,6 +115,31 @@ select.input {
   white-space: nowrap;
 }
 
+.browseBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--rule-2);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
+}
+
+.browseBtn:hover {
+  border-color: var(--ink-3);
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
 .dropdown {
   color: var(--ink-3);
   pointer-events: none;

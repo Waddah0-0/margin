@@ -509,6 +509,12 @@ export interface components {
         /** HealthStatus */
         HealthStatus: {
             /**
+             * Desktop
+             * @description Whether the API is running inside the desktop app.
+             * @default false
+             */
+            desktop: boolean;
+            /**
              * Git Available
              * @description Whether git was found on PATH for agents that inspect repositories.
              * @default true

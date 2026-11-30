@@ -1,7 +1,8 @@
 """Desktop entry point for margin on Windows (pywebview + Edge WebView2).
 
 Starts ``margin-api`` on a free local port in a background thread, serves the bundled web UI,
-opens a native window, and shuts the server down cleanly when the window closes.
+opens a native window with a Python bridge (native folder/file pickers, Save As, Explorer,
+window state persistence, dark title bar), and shuts the server down cleanly when closed.
 """
 
 from __future__ import annotations
@@ -10,21 +11,29 @@ import argparse
 import ctypes
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
 import threading
 import time
 import urllib.request
+import webbrowser
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import uvicorn
 from margin_api.app import create_app
+from margin_api.files import FileStore
 from margin_api.settings import ApiSettings
 
 APP_USER_MODEL_ID = "Waddah0-0.Margin.Desktop"
 REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_WIDTH = 1280
+DEFAULT_HEIGHT = 840
+MIN_WIDTH = 840
+MIN_HEIGHT = 600
 
 
 def _set_windows_app_id() -> None:
@@ -96,6 +105,244 @@ def _ensure_stdio() -> None:
         sys.stderr = log_file
 
 
+def _virtual_screen_bounds() -> tuple[int, int, int, int] | None:
+    """Return ``(left, top, right, bottom)`` of the Windows virtual desktop, or None."""
+    if sys.platform != "win32":
+        return None
+    try:
+        user32 = ctypes.windll.user32
+        left = int(user32.GetSystemMetrics(76))  # SM_XVIRTUALSCREEN
+        top = int(user32.GetSystemMetrics(77))  # SM_YVIRTUALSCREEN
+        width = int(user32.GetSystemMetrics(78))  # SM_CXVIRTUALSCREEN
+        height = int(user32.GetSystemMetrics(79))  # SM_CYVIRTUALSCREEN
+        if width > 0 and height > 0:
+            return (left, top, left + width, top + height)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def load_window_state(path: Path) -> dict[str, Any]:
+    """Load saved window geometry, clamped so it never spawns off-screen."""
+    default: dict[str, Any] = {
+        "width": DEFAULT_WIDTH,
+        "height": DEFAULT_HEIGHT,
+        "x": None,
+        "y": None,
+        "maximized": False,
+    }
+    if not path.is_file():
+        return default
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            return default
+        width = max(MIN_WIDTH, int(raw.get("width", DEFAULT_WIDTH)))
+        height = max(MIN_HEIGHT, int(raw.get("height", DEFAULT_HEIGHT)))
+        x = int(raw["x"]) if isinstance(raw.get("x"), int | float) else None
+        y = int(raw["y"]) if isinstance(raw.get("y"), int | float) else None
+        maximized = bool(raw.get("maximized", False))
+        bounds = _virtual_screen_bounds()
+        if bounds is not None and x is not None and y is not None:
+            left, top, right, bottom = bounds
+            # keep at least the title bar on-screen if a monitor was unplugged
+            if x + 120 < left or x > right - 120 or y < top - 20 or y > bottom - 80:
+                x, y = None, None
+        return {"width": width, "height": height, "x": x, "y": y, "maximized": maximized}
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def save_window_state(path: Path, state: dict[str, Any]) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        tmp.replace(path)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _window_hwnd(window: Any) -> int | None:
+    if sys.platform != "win32":
+        return None
+    try:
+        native = getattr(window, "native", None)
+        handle = getattr(native, "Handle", None)
+        if handle is not None:
+            return int(handle.ToInt64())
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def apply_title_bar_theme(window: Any, dark: bool) -> bool:
+    """Toggle Windows 10/11 immersive dark title bar on the pywebview window."""
+    if sys.platform != "win32":
+        return False
+    hwnd = _window_hwnd(window)
+    if not hwnd:
+        return False
+    value = ctypes.c_int(1 if dark else 0)
+    dwmapi = ctypes.windll.dwmapi
+    for attr in (20, 19):  # Windows 11 / 20H1+ (20), older Windows 10 (19)
+        try:
+            hr = dwmapi.DwmSetWindowAttribute(
+                ctypes.c_void_p(hwnd),
+                ctypes.c_uint(attr),
+                ctypes.byref(value),
+                ctypes.sizeof(value),
+            )
+            if hr == 0:
+                return True
+        except Exception:  # noqa: BLE001
+            continue
+    return False
+
+
+def _dialog_type(webview_mod: Any, name: str) -> Any:
+    file_dialog = getattr(webview_mod, "FileDialog", None)
+    if file_dialog is not None and hasattr(file_dialog, name):
+        return getattr(file_dialog, name)
+    legacy = {"OPEN": "OPEN_DIALOG", "FOLDER": "FOLDER_DIALOG", "SAVE": "SAVE_DIALOG"}[name]
+    return getattr(webview_mod, legacy)
+
+
+def _file_type_filters(extensions: list[str] | None) -> tuple[str, ...]:
+    if not extensions:
+        return ("All files (*.*)",)
+    cleaned = [f"*.{ext.lstrip('.').strip()}" for ext in extensions if ext.strip()]
+    if not cleaned:
+        return ("All files (*.*)",)
+    pattern = ";".join(cleaned)
+    return (f"Supported files ({pattern})", "All files (*.*)")
+
+
+def _first_dialog_path(result: Any) -> str | None:
+    if not result:
+        return None
+    if isinstance(result, str):
+        return result
+    if isinstance(result, list | tuple) and result:
+        return str(result[0])
+    return None
+
+
+class DesktopBridge:
+    """Methods exposed to the bundled web UI via ``window.pywebview.api``."""
+
+    def __init__(self, file_store: FileStore) -> None:
+        self._file_store = file_store
+        self._window: Any = None
+        self._last_dir: str = str(Path.home())
+
+    def attach(self, window: Any) -> None:
+        self._window = window
+
+    def pick_folder(self) -> str | None:
+        if self._window is None:
+            return None
+        import webview
+
+        chosen = _first_dialog_path(
+            self._window.create_file_dialog(
+                _dialog_type(webview, "FOLDER"),
+                directory=self._last_dir,
+            )
+        )
+        if chosen:
+            self._last_dir = chosen
+        return chosen
+
+    def pick_file(self, extensions: list[str] | None = None) -> dict[str, Any] | None:
+        if self._window is None:
+            return None
+        import webview
+
+        chosen = _first_dialog_path(
+            self._window.create_file_dialog(
+                _dialog_type(webview, "OPEN"),
+                directory=self._last_dir,
+                allow_multiple=False,
+                file_types=_file_type_filters(extensions),
+            )
+        )
+        if not chosen:
+            return None
+        path = Path(chosen)
+        if not path.is_file():
+            return None
+        self._last_dir = str(path.parent)
+        return {"path": str(path), "name": path.name, "size": path.stat().st_size}
+
+    def save_run_file(self, run_id: str, filename: str) -> str | None:
+        if self._window is None:
+            return None
+        source = self._file_store.run_file(run_id, filename)
+        if source is None:
+            return None
+        import webview
+
+        ext = source.suffix.lstrip(".")
+        filters = _file_type_filters([ext]) if ext else ("All files (*.*)",)
+        dest = _first_dialog_path(
+            self._window.create_file_dialog(
+                _dialog_type(webview, "SAVE"),
+                directory=self._last_dir,
+                save_filename=source.name,
+                file_types=filters,
+            )
+        )
+        if not dest:
+            return None
+        dest_path = Path(dest)
+        shutil.copy2(source, dest_path)
+        self._last_dir = str(dest_path.parent)
+        return str(dest_path)
+
+    def save_text_file(self, default_name: str, content: str) -> str | None:
+        if self._window is None:
+            return None
+        import webview
+
+        ext = Path(default_name).suffix.lstrip(".")
+        filters = _file_type_filters([ext]) if ext else ("All files (*.*)",)
+        dest = _first_dialog_path(
+            self._window.create_file_dialog(
+                _dialog_type(webview, "SAVE"),
+                directory=self._last_dir,
+                save_filename=default_name,
+                file_types=filters,
+            )
+        )
+        if not dest:
+            return None
+        dest_path = Path(dest)
+        dest_path.write_text(content, encoding="utf-8")
+        self._last_dir = str(dest_path.parent)
+        return str(dest_path)
+
+    def open_run_folder(self, run_id: str) -> bool:
+        folder = self._file_store.run_dir(run_id)
+        if not folder.is_dir():
+            return False
+        if sys.platform == "win32":
+            os.startfile(str(folder))  # noqa: S606
+            return True
+        return webbrowser.open(folder.as_uri())
+
+    def open_external(self, url: str) -> bool:
+        parsed = urlsplit(url)
+        if parsed.scheme not in {"http", "https"}:
+            return False
+        return webbrowser.open(url)
+
+    def set_title_bar_theme(self, dark: bool) -> bool:
+        if self._window is None:
+            return False
+        return apply_title_bar_theme(self._window, bool(dark))
+
+
 def _wait_for_server(base_url: str, thread: threading.Thread, timeout_s: float = 30.0) -> None:
     deadline = time.monotonic() + timeout_s
     health_url = f"{base_url}/health"
@@ -114,6 +361,7 @@ def _wait_for_server(base_url: str, thread: threading.Thread, timeout_s: float =
 def _run_smoke_test(base_url: str) -> str:
     health = json.loads(urllib.request.urlopen(f"{base_url}/health", timeout=5).read())
     assert health.get("status") == "ok", f"unexpected /health payload: {health}"
+    assert health.get("desktop") is True, f"expected desktop=True in /health: {health}"
 
     page_req = urllib.request.Request(f"{base_url}/", headers={"Accept": "text/html"})
     html = urllib.request.urlopen(page_req, timeout=5).read()
@@ -128,7 +376,7 @@ def _run_smoke_test(base_url: str) -> str:
 
     return (
         f"smoke-test ok: version={health.get('version')} "
-        f"git_available={health.get('git_available')} agents={ids}"
+        f"git_available={health.get('git_available')} desktop={health.get('desktop')} agents={ids}"
     )
 
 
@@ -152,14 +400,19 @@ def main(argv: list[str] | None = None) -> int:
     ui_dir = _resolve_ui_dir()
     port = _free_port()
     base_url = f"http://127.0.0.1:{port}"
+    root = _desktop_root()
 
     settings = ApiSettings(
         host="127.0.0.1",
         port=port,
         ui_dir=str(ui_dir),
         files_dir=str(_desktop_files_dir()),
+        history_path=str(root / "runs.db"),
+        result_ttl_s=None,
+        max_runs=500,
     )
-    updates_dir = _desktop_root() / "updates"
+    updates_dir = root / "updates"
+    window_state_path = root / "window.json"
     active_window: list[Any] = []
 
     def launch_update_installer(installer_path: Path) -> None:
@@ -192,7 +445,9 @@ def main(argv: list[str] | None = None) -> int:
         settings=settings,
         on_install_update=launch_update_installer if sys.platform == "win32" else None,
         updates_dir=updates_dir,
+        desktop=True,
     )
+    bridge = DesktopBridge(app.state.file_store)
     config = uvicorn.Config(
         app,
         host="127.0.0.1",
@@ -231,15 +486,52 @@ def main(argv: list[str] | None = None) -> int:
 
         import webview
 
+        win_state = load_window_state(window_state_path)
         window = webview.create_window(
             "margin",
             base_url,
-            width=1280,
-            height=840,
-            min_size=(840, 600),
+            js_api=bridge,
+            width=win_state["width"],
+            height=win_state["height"],
+            x=win_state["x"],
+            y=win_state["y"],
+            maximized=win_state["maximized"],
+            min_size=(MIN_WIDTH, MIN_HEIGHT),
             background_color="#000000",
+            text_select=True,
         )
         active_window.append(window)
+        bridge.attach(window)
+
+        def on_shown() -> None:
+            apply_title_bar_theme(window, dark=True)
+
+        def on_resized(width: int, height: int) -> None:
+            if not win_state["maximized"] and width >= MIN_WIDTH and height >= MIN_HEIGHT:
+                win_state["width"] = int(width)
+                win_state["height"] = int(height)
+
+        def on_moved(x: int, y: int) -> None:
+            if not win_state["maximized"]:
+                win_state["x"] = int(x)
+                win_state["y"] = int(y)
+
+        def on_maximized() -> None:
+            win_state["maximized"] = True
+
+        def on_restored() -> None:
+            win_state["maximized"] = False
+
+        def on_closing() -> None:
+            save_window_state(window_state_path, win_state)
+
+        window.events.shown += on_shown
+        window.events.resized += on_resized
+        window.events.moved += on_moved
+        window.events.maximized += on_maximized
+        window.events.restored += on_restored
+        window.events.closing += on_closing
+
         webview.start(gui="edgechromium" if sys.platform == "win32" else None)
         return 0
     except Exception as exc:  # noqa: BLE001

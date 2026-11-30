@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { syncTitleBarTheme } from "./desktop";
 
 export type Theme = "system" | "light" | "dark";
 
@@ -17,6 +18,7 @@ function apply(theme: Theme) {
   const root = document.documentElement;
   if (theme === "system") delete root.dataset.theme;
   else root.dataset.theme = theme;
+  syncTitleBarTheme(theme);
   try {
     if (theme === "system") localStorage.removeItem("theme");
     else localStorage.setItem("theme", theme);
@@ -28,6 +30,14 @@ function apply(theme: Theme) {
 /** The colour theme, cycled system → light → dark, with a cross-fade where supported. */
 export function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(read);
+
+  useEffect(() => {
+    syncTitleBarTheme(theme);
+    const onReady = () => syncTitleBarTheme(theme);
+    window.addEventListener("pywebviewready", onReady);
+    return () => window.removeEventListener("pywebviewready", onReady);
+  }, [theme]);
+
   const cycle = useCallback(() => {
     const next = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length] as Theme;
     const change = () => {

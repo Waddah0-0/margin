@@ -448,6 +448,12 @@
       },
       "HealthStatus": {
         "properties": {
+          "desktop": {
+            "default": false,
+            "description": "Whether the API is running inside the desktop app.",
+            "title": "Desktop",
+            "type": "boolean"
+          },
           "git_available": {
             "default": true,
             "description": "Whether git was found on PATH for agents that inspect repositories.",
