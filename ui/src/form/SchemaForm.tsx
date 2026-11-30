@@ -71,8 +71,8 @@ export function SchemaForm({
 
   const { payload, errors } = buildPayload(fields, values);
   const shownErrors = touched ? errors : {};
-  const main = fields.filter((f) => f.primary || f.required);
-  const extra = fields.filter((f) => !f.primary && !f.required);
+  const main = fields.filter((f) => f.primary || f.required || f.prominent);
+  const extra = fields.filter((f) => !f.primary && !f.required && !f.prominent);
   const changedExtra = extra.filter((f) => f.name in payload).length;
   const command = cliCommand(agent.id, fields, payload, runModel);
 

@@ -18,6 +18,7 @@ import {
 } from "../GenericResult";
 import type { ResultViewProps } from "../registry";
 import { ChartFigure } from "./charts";
+import { DataChat } from "./DataChat";
 import styles from "./storyteller.module.css";
 import { asStorytellerData, type Fact, type StorySentence, type StorytellerData } from "./types";
 
@@ -302,7 +303,14 @@ export function StorytellerResult({ run, result }: ResultViewProps) {
   const data = useMemo(() => asStorytellerData(result.data), [result.data]);
   const [open, setOpen] = useState<string | null>(null);
   const facts = useMemo(() => new Map((data?.facts?.facts ?? []).map((f) => [f.id, f] as const)), [data]);
-  if (!data?.story) return <GenericResult run={run} result={result} />;
+  if (!data?.story) {
+    return (
+      <>
+        <GenericResult run={run} result={result} />
+        {data && <DataChat run={run} data={data} />}
+      </>
+    );
+  }
   const story = data.story;
   const fact = open ? facts.get(open) : undefined;
   const checked = data.facts?.facts.filter((f) => f.checked).length ?? 0;
@@ -340,6 +348,8 @@ export function StorytellerResult({ run, result }: ResultViewProps) {
       </Block>
 
       <StoryView data={data} onFact={setOpen} />
+
+      <DataChat run={run} data={data} />
 
       <Section title="Cleaning" count={data.cleaning.steps.length} note="Every change made to the data">
         <Cleaning data={data} />

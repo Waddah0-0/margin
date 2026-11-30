@@ -25,6 +25,8 @@ export interface Field {
   /** Accepts null; an empty value is sent as nothing (the agent's default). */
   nullable: boolean;
   primary: boolean;
+  /** Shown in the main input section even when optional ("x-prominent": true). */
+  prominent?: boolean;
   default?: unknown;
   options?: string[];
   minimum?: number;
@@ -120,10 +122,11 @@ function fieldFor(name: string, raw: JsonSchema, root: JsonSchema): Omit<Field, 
     maxLength: num(node.maxLength),
     placeholder: examples?.length ? String(examples[0]) : undefined,
     accept: Array.isArray(node["x-accept"]) ? (node["x-accept"] as unknown[]).map(String) : undefined,
+    prominent: node["x-prominent"] === true,
   };
 }
 
-/** Fields in display order: the primary input, then required fields, then the rest. */
+/** Fields in display order: the primary input, then required fields, then prominent, then the rest. */
 export function fieldsFromSchema(schema: JsonSchema, primaryInput?: string | null): Field[] {
   const properties = (schema.properties ?? {}) as Record<string, JsonSchema>;
   const required = new Set(Array.isArray(schema.required) ? (schema.required as string[]) : []);
@@ -136,7 +139,7 @@ export function fieldsFromSchema(schema: JsonSchema, primaryInput?: string | nul
     required: required.has(name),
     primary: name === primaryInput,
   }));
-  const rank = (f: Field) => (f.primary ? 0 : f.required ? 1 : 2);
+  const rank = (f: Field) => (f.primary ? 0 : f.required ? 1 : f.prominent ? 2 : 3);
   return fields
     .map((f, i) => ({ f, i }))
     .sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i)

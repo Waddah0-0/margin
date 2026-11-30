@@ -38,6 +38,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sse_starlette.sse import EventSourceResponse
 
 from margin_api import __version__
+from margin_api.chat import ChatRequest, ChatResponse, answer_data_question
 from margin_api.files import OUTPUT_FORMAT, FileStore, RunFile, fields_with_format
 from margin_api.history import RunStore
 from margin_api.jobs import NotWaitingError, Run, RunManager, RunStatus
@@ -490,6 +491,42 @@ def create_app(
         if path is None:
             raise HTTPException(404, f"Run {run_id!r} has no file {name!r}")
         return FileResponse(path, filename=path.name)
+
+    @app.post(
+        "/runs/{run_id}/chat",
+        response_model=ChatResponse,
+        tags=["runs"],
+        responses={
+            400: {"description": "Run has no cleaned dataset available to chat with"},
+            422: {"description": "Invalid SQL or query error"},
+        },
+    )
+    async def chat_with_run(run_id: str, body: ChatRequest) -> ChatResponse:
+        """Ask follow-up questions about a finished Data Storyteller run's cleaned data."""
+        run = find_run(run_id)
+        if run.status != "done" or run.result is None:
+            raise HTTPException(
+                400, "Wait for the run to finish before asking follow-up questions."
+            )
+        folder = store.run_dir(run.id)
+        csv_files = sorted(folder.glob("*.clean.csv")) if folder.is_dir() else []
+        if not csv_files:
+            raise HTTPException(400, "This run has no cleaned CSV available to query.")
+        llm: LLMClient | None = None
+        if llm_factory is not None:
+            try:
+                llm = llm_factory(run.llm_provider, run.llm_model)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Data chat proceeding without LLM for run %s: %s", run.id, exc)
+        try:
+            return await answer_data_question(
+                csv_path=csv_files[0],
+                run_data=run.result.data if isinstance(run.result.data, dict) else {},
+                request=body,
+                llm=llm,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.post(
         "/uploads",

@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentResult, RunView } from "../../api/client";
 import { StorytellerResult } from "./StorytellerResult";
 import { formatValue } from "./types";
@@ -185,7 +185,49 @@ describe("StorytellerResult", () => {
     expect(screen.getByText("Cleaned sales.csv.")).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
+
+  it("lets the user ask follow-up questions in Data Chat and renders inline charts", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          reply: "Technology leads with 222,141 in sales.",
+          sql: "SELECT category, SUM(sales) AS sales FROM data GROUP BY 1",
+          columns: ["category", "sales"],
+          rows: [
+            ["Technology", 222141],
+            ["Furniture", 120000],
+          ],
+          row_count: 2,
+          chart: {
+            kind: "bars",
+            title: "Sales by category (chat)",
+            fact_id: "",
+            format: "number",
+            points: [
+              { label: "Technology", value: 222141, highlight: true },
+              { label: "Furniture", value: 120000 },
+            ],
+          },
+          model: null,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    const user = userEvent.setup();
+    const runWithFiles: RunView = { ...run, files: [{ name: "sales.clean.csv", size: 1024 }] };
+    render(<StorytellerResult run={runWithFiles} result={result} />);
+
+    const box = screen.getByLabelText("Ask a question about the cleaned data");
+    await user.type(box, "Top categories by sales");
+    await user.click(screen.getByRole("button", { name: "Ask" }));
+
+    expect(await screen.findByText("Technology leads with 222,141 in sales.")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Sales by category (chat), as bars" })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("formatValue", () => {
   it("writes numbers the way the facts engine does", () => {

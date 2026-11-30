@@ -5,6 +5,8 @@
  * sparingly, and every chart has a table view, so no value is reachable only by hovering.
  */
 import { type PointerEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
+import { isDesktop, saveTextFile } from "../../lib/desktop";
+import { download } from "../../lib/format";
 import styles from "./storyteller.module.css";
 import { type Chart, type ChartPoint, compact, type Format, formatValue } from "./types";
 
@@ -365,27 +367,122 @@ function TableView({ chart }: { chart: Chart }) {
 
 const DRAW = { line: LineChart, bars: BarsChart, dumbbell: DumbbellChart, meter: Meter } as const;
 
-export function ChartFigure({ chart, onFact }: { chart: Chart; onFact: (id: string) => void }) {
+function slugName(title: string): string {
+  return (
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 60) || "chart"
+  );
+}
+
+function serializeStyledSvg(svgEl: SVGSVGElement): string {
+  const clone = svgEl.cloneNode(true) as SVGSVGElement;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const bg = getComputedStyle(document.body).backgroundColor || "#ffffff";
+  const box = svgEl.viewBox.baseVal;
+  if (box && box.width > 0 && box.height > 0) {
+    clone.setAttribute("width", String(box.width));
+    clone.setAttribute("height", String(box.height));
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("width", "100%");
+    rect.setAttribute("height", "100%");
+    rect.setAttribute("fill", bg);
+    clone.insertBefore(rect, clone.firstChild);
+  }
+  const origNodes = svgEl.querySelectorAll("*");
+  const cloneNodes = clone.querySelectorAll("*");
+  const props = ["fill", "stroke", "stroke-width", "opacity", "font-family", "font-size", "font-weight"];
+  origNodes.forEach((node, idx) => {
+    const target = cloneNodes[idx] as SVGElement | undefined;
+    if (!target) return;
+    const cs = getComputedStyle(node);
+    for (const prop of props) {
+      const val = cs.getPropertyValue(prop);
+      if (val) target.style.setProperty(prop, val);
+    }
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(clone)}`;
+}
+
+export function ChartFigure({ chart, onFact }: { chart: Chart; onFact?: (id: string) => void }) {
   const [table, setTable] = useState(false);
+  const figRef = useRef<HTMLElement>(null);
   const id = useId();
   const Draw = DRAW[chart.kind];
   const body = useMemo(
     () => (table ? <TableView chart={chart} /> : <Draw chart={chart} />),
     [table, chart, Draw],
   );
+
+  const exportSvg = async () => {
+    const svg = figRef.current?.querySelector("svg");
+    if (!svg) return;
+    const content = serializeStyledSvg(svg);
+    const filename = `${slugName(chart.title)}.svg`;
+    if (isDesktop() && window.pywebview?.api?.save_text_file) {
+      await saveTextFile(filename, content);
+      return;
+    }
+    download(filename, content, "image/svg+xml");
+  };
+
+  const exportPng = () => {
+    const svg = figRef.current?.querySelector("svg");
+    if (!svg) return;
+    const content = serializeStyledSvg(svg);
+    const box = svg.viewBox.baseVal;
+    const w = Math.max(640, Math.round(box?.width || 640));
+    const h = Math.max(240, Math.round(box?.height || 260));
+    const scale = 2;
+    const blob = new Blob([content], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0, w, h);
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = `${slugName(chart.title)}.png`;
+        a.click();
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.src = url;
+  };
+
   return (
-    <figure className={styles.figure} aria-labelledby={id}>
+    <figure ref={figRef} className={styles.figure} aria-labelledby={id}>
       <figcaption className={styles.figHead}>
         <span id={id} className="title-m">
           {chart.title}
         </span>
         <span className={styles.figActions}>
+          {!table && chart.kind !== "meter" && (
+            <>
+              <button type="button" className={styles.link} onClick={() => void exportSvg()}>
+                SVG
+              </button>
+              <button type="button" className={styles.link} onClick={exportPng}>
+                PNG
+              </button>
+            </>
+          )}
           <button type="button" className={styles.link} onClick={() => setTable((t) => !t)}>
             {table ? "Show the chart" : "Show as a table"}
           </button>
-          <button type="button" className={styles.link} onClick={() => onFact(chart.fact_id)}>
-            How it was computed
-          </button>
+          {onFact && chart.fact_id && (
+            <button type="button" className={styles.link} onClick={() => onFact(chart.fact_id)}>
+              How it was computed
+            </button>
+          )}
         </span>
       </figcaption>
       {body}

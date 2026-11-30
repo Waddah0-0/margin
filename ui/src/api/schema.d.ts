@@ -127,6 +127,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runs/{run_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat With Run
+         * @description Ask follow-up questions about a finished Data Storyteller run's cleaned data.
+         */
+        post: operations["chat_with_run_runs__run_id__chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/runs/{run_id}/events": {
         parameters: {
             query?: never;
@@ -419,6 +439,83 @@ export interface components {
              * @description The id of the questions being answered (`question.id`).
              */
             batch: string;
+        };
+        /** ChatChart */
+        ChatChart: {
+            /**
+             * Fact Id
+             * @default
+             */
+            fact_id: string;
+            /**
+             * Format
+             * @default number
+             * @enum {string}
+             */
+            format: "number" | "percent" | "change" | "count" | "ratio";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "line" | "bars";
+            /** Note */
+            note?: string | null;
+            /** Points */
+            points: components["schemas"]["ChatChartPoint"][];
+            /** Title */
+            title: string;
+            /** Unit */
+            unit?: string | null;
+        };
+        /** ChatChartPoint */
+        ChatChartPoint: {
+            /** Before */
+            before?: number | null;
+            /**
+             * Highlight
+             * @default false
+             */
+            highlight: boolean;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+        };
+        /** ChatRequest */
+        ChatRequest: {
+            /** History */
+            history?: components["schemas"]["ChatTurn"][];
+            /** Message */
+            message: string;
+        };
+        /** ChatResponse */
+        ChatResponse: {
+            chart?: components["schemas"]["ChatChart"] | null;
+            /** Columns */
+            columns?: string[];
+            /** Model */
+            model?: string | null;
+            /** Reply */
+            reply: string;
+            /**
+             * Row Count
+             * @default 0
+             */
+            row_count: number;
+            /** Rows */
+            rows?: unknown[][];
+            /** Sql */
+            sql?: string | null;
+        };
+        /** ChatTurn */
+        ChatTurn: {
+            /** Content */
+            content: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
         };
         /**
          * Choice
@@ -1165,6 +1262,46 @@ export interface operations {
                 content?: never;
             };
             /** @description The answers do not fit the questions */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    chat_with_run_runs__run_id__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatResponse"];
+                };
+            };
+            /** @description Run has no cleaned dataset available to chat with */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid SQL or query error */
             422: {
                 headers: {
                     [name: string]: unknown;
