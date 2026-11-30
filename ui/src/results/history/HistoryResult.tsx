@@ -4,7 +4,7 @@
  * they are about. The tree can be replayed from the first commit, and a file or a finding
  * can be lit up on it. Falls back to the generic viewer when the data isn't the agent's.
  */
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Block } from "../../components/Block";
 import { Button } from "../../components/Button";
 import {
@@ -36,7 +36,72 @@ import {
 } from "./logic";
 import { asHistoryData, type Chapter, type Commit, type HistoryData } from "./types";
 
+const CommitGraph3D = lazy(() => import("./CommitGraph3D").then((m) => ({ default: m.CommitGraph3D })));
+
 const REPLAY_MS = 12_000;
+
+type QuickFilter = "all" | "flagged" | "merges" | "tagged" | "ai";
+
+function ActivityChart({
+  data,
+  onPickPeriod,
+}: {
+  data: HistoryData;
+  onPickPeriod: (highlight: Highlight) => void;
+}) {
+  const buckets = useMemo(() => {
+    const months = new Set(data.commits.map((c) => c.date.slice(0, 7)).filter(Boolean));
+    const sliceLen = months.size <= 2 ? 10 : 7; // YYYY-MM-DD when short span, else YYYY-MM
+    const map = new Map<string, { label: string; rows: number[]; flagged: number }>();
+    data.commits.forEach((c, row) => {
+      const key = c.date.slice(0, sliceLen);
+      if (!key) return;
+      const entry = map.get(key) ?? { label: key, rows: [], flagged: 0 };
+      entry.rows.push(row);
+      if (c.notes.some((n) => n.flagged)) entry.flagged++;
+      map.set(key, entry);
+    });
+    return [...map.values()].sort((a, b) => a.label.localeCompare(b.label));
+  }, [data.commits]);
+
+  if (buckets.length < 2) return null;
+  const max = Math.max(1, ...buckets.map((b) => b.rows.length));
+
+  return (
+    <Block
+      label="Activity"
+      count={buckets.length}
+      note="Commits per period. Click a bar to light up those commits."
+    >
+      <section className={styles.activity} aria-label="Commit activity by period">
+        {buckets.map((b) => {
+          const pct = Math.max(8, Math.round((b.rows.length / max) * 100));
+          return (
+            <button
+              key={b.label}
+              type="button"
+              className={styles.actBar}
+              data-flagged={b.flagged > 0 || undefined}
+              title={`${b.label}: ${plural(b.rows.length, "commit")}${b.flagged ? ` (${b.flagged} flagged)` : ""}`}
+              onClick={() =>
+                onPickPeriod({
+                  label: b.label,
+                  rows: new Map(b.rows.map((r) => [r, b.label])),
+                })
+              }
+            >
+              <span className={styles.actFill} style={{ height: `${pct}%` }} />
+            </button>
+          );
+        })}
+      </section>
+      <div className={styles.actAxis}>
+        <span>{buckets[0]?.label}</span>
+        <span>{buckets[buckets.length - 1]?.label}</span>
+      </div>
+    </Block>
+  );
+}
 
 function Summary({ parts, onCommit }: { parts: Chapter["summary"]; onCommit: (hash: string) => void }) {
   return (
@@ -280,6 +345,7 @@ function Tree({
   upTo,
   selected,
   highlight,
+  visibleRows,
   onSelect,
 }: {
   data: HistoryData;
@@ -287,6 +353,7 @@ function Tree({
   upTo: number;
   selected: string | null;
   highlight: Highlight | null;
+  visibleRows: Set<number> | null;
   onSelect: (commit: Commit) => void;
 }) {
   const path = useMemo(() => treePath(data, geo, upTo), [data, geo, upTo]);
@@ -336,6 +403,7 @@ function Tree({
         const lit = highlight?.rows.get(row);
         const flagged = commit.notes.some((n) => n.flagged);
         const notes = commit.notes.filter((n) => n.kind !== "ai");
+        const dimmed = (highlight && lit === undefined) || (visibleRows !== null && !visibleRows.has(row));
         return (
           <button
             key={commit.hash}
@@ -345,7 +413,7 @@ function Tree({
             data-row={row}
             data-selected={commit.hash === selected || undefined}
             data-hidden={row < upTo || undefined}
-            data-dim={(highlight && lit === undefined) || undefined}
+            data-dim={dimmed || undefined}
             aria-pressed={commit.hash === selected}
             onClick={() => onSelect(commit)}
           >
@@ -390,6 +458,35 @@ function HistoryView({ run, result, data }: ResultViewProps & { data: HistoryDat
   const [upTo, setUpTo] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [filePath, setFilePath] = useState("");
+  const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const [search, setSearch] = useState("");
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
+  const [authorFilter, setAuthorFilter] = useState("");
+
+  const authors = useMemo(
+    () => [...new Set(data.commits.map((c) => c.author).filter(Boolean))].sort(),
+    [data.commits],
+  );
+
+  const visibleRows = useMemo<Set<number> | null>(() => {
+    const q = search.trim().toLowerCase();
+    if (!q && quickFilter === "all" && !authorFilter) return null;
+    const matched = new Set<number>();
+    data.commits.forEach((c, row) => {
+      if (authorFilter && c.author !== authorFilter) return;
+      if (quickFilter === "flagged" && !c.notes.some((n) => n.flagged)) return;
+      if (quickFilter === "merges" && c.parents.length <= 1) return;
+      if (quickFilter === "tagged" && c.tags.length === 0) return;
+      if (quickFilter === "ai" && c.ai_tools.length === 0) return;
+      if (q) {
+        const hay =
+          `${c.short} ${c.subject} ${c.author} ${c.tags.join(" ")} ${c.files.join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return;
+      }
+      matched.add(row);
+    });
+    return matched;
+  }, [data.commits, search, quickFilter, authorFilter]);
 
   const scrollToRow = (row: number, block: ScrollLogicalPosition = "center") => {
     treeRef.current?.querySelector(`[data-row="${row}"]`)?.scrollIntoView?.({ behavior: "smooth", block });
@@ -484,27 +581,117 @@ function HistoryView({ run, result, data }: ResultViewProps & { data: HistoryDat
         />
       )}
       <Findings data={data} onShow={show} />
+      {count > 1 && <ActivityChart data={data} onPickPeriod={show} />}
 
       {count > 0 && (
         <div ref={treeRef} className={styles.anchor}>
-          <Block label="Tree" count={count} note="Newest first. Pick a commit to read it.">
-            {data.files.length > 0 && (
-              <label className={styles.follow}>
-                <span>Follow a file</span>
-                <input
-                  className={styles.followInput}
-                  list="history-files"
-                  value={filePath}
-                  placeholder="Type a path"
-                  onChange={(e) => followFile(e.target.value)}
-                />
-                <datalist id="history-files">
-                  {[...new Set(data.files.map((f) => f.path))].map((path) => (
-                    <option key={path} value={path} />
+          <Block
+            label="Tree"
+            count={visibleRows ? visibleRows.size : count}
+            note={
+              visibleRows
+                ? `Matching ${visibleRows.size} of ${count} commits.`
+                : viewMode === "3d"
+                  ? "Interactive 3D view. Orbit, zoom, or click any node."
+                  : "Newest first. Pick a commit to read it."
+            }
+          >
+            <div className={styles.controls}>
+              <div className={styles.viewSwitch} role="tablist" aria-label="Graph view">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === "2d"}
+                  className={styles.viewTab}
+                  onClick={() => setViewMode("2d")}
+                >
+                  2D Tree
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === "3d"}
+                  className={styles.viewTab}
+                  onClick={() => setViewMode("3d")}
+                >
+                  3D Graph
+                </button>
+              </div>
+              <input
+                type="search"
+                className={styles.searchInput}
+                value={search}
+                placeholder="Search commits, authors, files, tags…"
+                aria-label="Search commits"
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {authors.length > 1 && (
+                <select
+                  className={styles.authorSelect}
+                  aria-label="Filter by author"
+                  value={authorFilter}
+                  onChange={(e) => setAuthorFilter(e.target.value)}
+                >
+                  <option value="">All authors ({authors.length})</option>
+                  {authors.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
                   ))}
-                </datalist>
-              </label>
-            )}
+                </select>
+              )}
+              {data.files.length > 0 && (
+                <label className={styles.follow}>
+                  <span>Follow a file</span>
+                  <input
+                    className={styles.followInput}
+                    list="history-files"
+                    value={filePath}
+                    placeholder="Type a path"
+                    onChange={(e) => followFile(e.target.value)}
+                  />
+                  <datalist id="history-files">
+                    {[...new Set(data.files.map((f) => f.path))].map((path) => (
+                      <option key={path} value={path} />
+                    ))}
+                  </datalist>
+                </label>
+              )}
+            </div>
+            <div className={styles.filterPills}>
+              {(
+                [
+                  ["all", "All"],
+                  ["flagged", "Flagged"],
+                  ["merges", "Merges"],
+                  ["tagged", "Tagged"],
+                  ...(data.ai_marks.length > 0 ? ([["ai", "AI-marked"]] as const) : []),
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={styles.filterPill}
+                  aria-pressed={quickFilter === id}
+                  onClick={() => setQuickFilter(id)}
+                >
+                  {label}
+                </button>
+              ))}
+              {(search || quickFilter !== "all" || authorFilter) && (
+                <Button
+                  variant="text"
+                  size="s"
+                  onClick={() => {
+                    setSearch("");
+                    setQuickFilter("all");
+                    setAuthorFilter("");
+                  }}
+                >
+                  Reset filters
+                </Button>
+              )}
+            </div>
           </Block>
           <div className={`m-grid ${styles.tree}`}>
             <div />
@@ -525,9 +712,11 @@ function HistoryView({ run, result, data }: ResultViewProps & { data: HistoryDat
                       const next = count - 1 - Number(e.target.value);
                       setPlaying(false);
                       setUpTo(next);
-                      treeRef.current
-                        ?.querySelector(`[data-row="${next}"]`)
-                        ?.scrollIntoView?.({ behavior: "auto", block: "center" });
+                      if (viewMode === "2d") {
+                        treeRef.current
+                          ?.querySelector(`[data-row="${next}"]`)
+                          ?.scrollIntoView?.({ behavior: "auto", block: "center" });
+                      }
                     }}
                   />
                   <span className={styles.replayAt}>
@@ -557,14 +746,29 @@ function HistoryView({ run, result, data }: ResultViewProps & { data: HistoryDat
                 )}
                 {picked && <CommitDetail commit={picked} onClose={() => setSelected(null)} />}
               </div>
-              <Tree
-                data={data}
-                geo={geo}
-                upTo={upTo}
-                selected={selected}
-                highlight={highlight}
-                onSelect={(commit) => setSelected(commit.hash === selected ? null : commit.hash)}
-              />
+              {viewMode === "3d" ? (
+                <Suspense fallback={<p className="muted">Loading 3D graph…</p>}>
+                  <CommitGraph3D
+                    data={data}
+                    upTo={upTo}
+                    selected={selected}
+                    highlight={highlight}
+                    visibleRows={visibleRows}
+                    onSelectCommit={(commit) => setSelected(commit.hash === selected ? null : commit.hash)}
+                    onPickFile={followFile}
+                  />
+                </Suspense>
+              ) : (
+                <Tree
+                  data={data}
+                  geo={geo}
+                  upTo={upTo}
+                  selected={selected}
+                  highlight={highlight}
+                  visibleRows={visibleRows}
+                  onSelect={(commit) => setSelected(commit.hash === selected ? null : commit.hash)}
+                />
+              )}
             </div>
           </div>
         </div>

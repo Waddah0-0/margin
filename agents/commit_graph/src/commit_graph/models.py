@@ -29,6 +29,7 @@ class CommitGraphInput(AgentInput):
         ge=1,
         le=MAX_COMMITS,
         description="How many commits to draw, counted back from the newest.",
+        json_schema_extra={"x-prominent": True},
     )
     write_with_model: bool = Field(
         default=True,

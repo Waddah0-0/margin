@@ -240,6 +240,33 @@ describe("HistoryResult", () => {
     expect(document.querySelectorAll("circle")).toHaveLength(2);
   });
 
+  it("filters commits by search query and quick filter pills, and switches to 3D Graph", async () => {
+    const user = userEvent.setup();
+    render(<HistoryResult run={run} result={result} />);
+
+    // Quick filter: Flagged dims non-flagged commits
+    await user.click(screen.getByRole("button", { name: "Flagged" }));
+    expect(rowOf("reverted the app").hasAttribute("data-dim")).toBe(false);
+    expect(rowOf("added a readme").hasAttribute("data-dim")).toBe(true);
+
+    // Reset filters restores all rows
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(rowOf("added a readme").hasAttribute("data-dim")).toBe(false);
+
+    // Search query dims unmatched rows
+    await user.type(screen.getByLabelText("Search commits"), "readme");
+    expect(rowOf("added a readme").hasAttribute("data-dim")).toBe(false);
+    expect(rowOf("added the app").hasAttribute("data-dim")).toBe(true);
+
+    // Switching to 3D Graph loads cleanly (falls back gracefully when WebGL is unavailable in jsdom)
+    await user.click(screen.getByRole("tab", { name: "3D Graph" }));
+    expect(
+      await screen
+        .findByText(/WebGL is unavailable/i)
+        .catch(() => screen.getByLabelText("Interactive 3D commit graph")),
+    ).toBeTruthy();
+  });
+
   it("falls back to the generic view when the data is not the agent's own", () => {
     render(<HistoryResult run={run} result={{ ...result, data: { something: "else" } } as AgentResult} />);
     expect(screen.queryByText("Chapters")).toBeNull();
