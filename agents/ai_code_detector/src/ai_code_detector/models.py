@@ -20,12 +20,20 @@ class DetectorInput(AgentInput):
         default=None, description="Restrict the analysis to these files or folders."
     )
     branch: str | None = Field(default=None, description="Branch to analyse (GitHub only).")
+    since_ref: str | None = Field(
+        default=None,
+        description=(
+            "Only score files changed since this git ref (e.g. main, HEAD~10, or a tag). "
+            "Leave empty to score the whole repository."
+        ),
+    )
     use_llm_judge: bool | None = Field(
         default=None,
         description=(
             "Ask a model to judge a sample of files. Default: when a model is configured. "
             "Without it the estimate rests on weak signals and confidence is low."
         ),
+        json_schema_extra={"x-prominent": True},
     )
     max_files_for_judge: int = Field(default=20, ge=1, le=200)
     max_judge_seconds: float = Field(default=300.0, gt=0)
@@ -34,6 +42,11 @@ class DetectorInput(AgentInput):
     )
     include_tests: bool = Field(
         default=False, description="Score test files too (reported separately)."
+    )
+    output_dir: str | None = Field(
+        default=None,
+        description="Folder for the standalone HTML report. Filled automatically in the web UI.",
+        json_schema_extra={"format": "output-dir"},
     )
 
 
@@ -195,3 +208,4 @@ class DetectorOutput(BaseModel):
     commits_total: int = 0
     unscored_files: list[UnscoredFile] = Field(default_factory=list)
     unscored_truncated: bool = False
+    files_written: list[str] = Field(default_factory=list, description="Exported report files.")

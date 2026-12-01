@@ -216,6 +216,13 @@ describe("DetectorResult", () => {
     expect(screen.getByText("Coverage")).toBeTruthy(); // other findings still shown
   });
 
+  it("shows folder-level rollup scores in By folder view", async () => {
+    const user = userEvent.setup();
+    render(<DetectorResult run={run} result={result} />);
+    await user.click(screen.getByRole("button", { name: "By folder" }));
+    expect(screen.getByText("src/")).toBeTruthy();
+  });
+
   it("falls back to the generic viewer when the data is not the detector's", () => {
     render(<DetectorResult run={run} result={{ ...result, data: { something: "else" } }} />);
     expect(screen.getByText("Summary")).toBeTruthy();

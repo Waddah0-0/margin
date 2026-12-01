@@ -11,6 +11,7 @@ import {
   ancestors,
   buildTree,
   fileScore,
+  folderRollups,
   probabilityColor,
   REASON_LABEL,
   SIDE_LABEL,
@@ -67,7 +68,16 @@ function TreeRows({
                 aria-expanded={isOpen}
               >
                 <Icon name="chevronRight" size={11} className={styles.treeChevron} />
+                {node.avgProbability !== null && <Dot p={node.avgProbability} />}
                 <span className={styles.treeName}>{node.name}/</span>
+                {node.avgProbability !== null && (
+                  <span
+                    className={styles.treeScore}
+                    title={`Line-weighted average across ${node.scored} scored files`}
+                  >
+                    avg {node.avgProbability.toFixed(2)}
+                  </span>
+                )}
               </button>
               {isOpen && (
                 <TreeRows
@@ -348,9 +358,13 @@ export function FilesExplorer({
 }) {
   const [query, setQuery] = useState("");
   const [showUnscored, setShowUnscored] = useState(false);
-  const [order, setOrder] = useState<"tree" | "score">("tree");
+  const [order, setOrder] = useState<"tree" | "score" | "folders">("tree");
   const excerpts = useMemo(() => new Map(data.excerpts.map((e) => [e.path, e])), [data]);
   const files = useMemo(() => new Map(data.files.map((f) => [f.path, f])), [data]);
+  const rollups = useMemo(
+    () => folderRollups(data).filter((r) => !query || r.folder.toLowerCase().includes(query.toLowerCase())),
+    [data, query],
+  );
   const tree = useMemo(
     () => buildTree(data, { includeUnscored: showUnscored, query }),
     [data, showUnscored, query],
@@ -418,6 +432,9 @@ export function FilesExplorer({
             <button type="button" aria-pressed={order === "score"} onClick={() => setOrder("score")}>
               By score
             </button>
+            <button type="button" aria-pressed={order === "folders"} onClick={() => setOrder("folders")}>
+              By folder
+            </button>
             {order === "tree" && (
               <button
                 type="button"
@@ -440,6 +457,27 @@ export function FilesExplorer({
               selected={current}
               onSelect={select}
             />
+          ) : order === "folders" ? (
+            rollups.map((r) => (
+              <button
+                key={r.folder}
+                type="button"
+                className={styles.treeRow}
+                data-file
+                onClick={() => {
+                  setOrder("tree");
+                  select(r.topFile);
+                }}
+                title={`${r.folder}: ${r.files} scored file${r.files === 1 ? "" : "s"}, ${r.lines} lines`}
+                style={{ "--depth": 0 } as CSSProperties}
+              >
+                <Dot p={r.avgProbability} byModel={r.byModel} />
+                <span className={styles.treeName}>{r.folder}</span>
+                <span className={styles.treeScore}>
+                  {r.avgProbability.toFixed(2)} ({r.files})
+                </span>
+              </button>
+            ))
           ) : (
             ranked.map((f) => (
               <button
