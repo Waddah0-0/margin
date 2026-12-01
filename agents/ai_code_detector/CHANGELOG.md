@@ -4,6 +4,15 @@ All notable changes to this agent are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.4] - 2026-12-01
+
+### Added
+- `since_ref` input option to score only files changed since a branch, commit, or tag.
+- `output_dir` support writing a standalone printable HTML report (`detector.report.html`).
+
+### Changed
+- Marked `use_llm_judge` as prominent so the Auto/On/Off toggle appears directly in the main UI input block.
+
 ## [0.2.3] - 2026-11-27
 
 ### Added

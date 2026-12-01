@@ -4,6 +4,14 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.6] - 2026-12-01
+
+### Added
+- Persistent SQLite run history (`MARGIN_API_HISTORY_PATH`, `history.py`) so desktop runs survive restarts.
+- `GET /health` reports `desktop` mode for native desktop integration.
+- Interactive Data Chat endpoint (`POST /runs/{run_id}/chat`) running read-only DuckDB queries over a Data Storyteller run's cleaned CSV with LLM explanations and inline charts.
+- Bundled web UI upgrades: Back/Forward navigation with section memory and double-click index reset, per-agent form draft persistence, `Ctrl+K` command palette, native Windows folder/file pickers & Save As / Open folder dialogs, interactive Three.js 3D Commit Graph + 3D File network, Activity timeline and search/filter controls, dedicated Secret Leaks triage UI, AI Code Detector folder-level rollups, per-chart SVG/PNG exports, and Data Chat panel.
+
 ## [0.1.5] - 2026-11-27
 
 ### Added

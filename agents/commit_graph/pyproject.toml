@@ -1,6 +1,6 @@
 [project]
 name = "margin-commit-graph"
-version = "0.1.0"
+version = "0.1.1"
 description = "Draws a repository's history as its tree and tells the story in it."
 readme = "README.md"
 requires-python = ">=3.11"

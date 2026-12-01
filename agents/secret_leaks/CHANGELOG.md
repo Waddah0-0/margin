@@ -15,4 +15,5 @@ All notable changes to this agent are documented here. The format follows
   `pragma: allowlist secret`), and custom `allowlist_patterns` regex filtering.
 - Always-on masking so raw secret values never appear in findings, output data, or summaries.
 - Workspace and bounded git commit-patch scanning (including historical secrets later deleted
-  from `HEAD`, with clean partial-clone detection).
+  from `HEAD`, with clean partial-clone detection); local folders scan without system `git`.
+- Exportable SARIF 2.1.0, formula-safe CSV, and printable HTML reports (`output_dir`).

@@ -66,7 +66,7 @@ class CommitGraphAgent(BaseAgent):
         "Draws a repository's history as its tree and tells the story in it: chapters, notes "
         "beside the commits, and the files that keep changing."
     )
-    version = "0.1.0"
+    version = "0.1.1"
     InputModel = CommitGraphInput
     OutputModel = CommitGraphOutput
     primary_input = "target"
