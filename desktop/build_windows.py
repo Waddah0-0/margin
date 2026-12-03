@@ -41,6 +41,7 @@ WORKSPACE_PACKAGES = (
     ROOT / "agents" / "data_storyteller",
     ROOT / "agents" / "ai_code_detector",
     ROOT / "agents" / "commit_graph",
+    ROOT / "agents" / "fine_print",
     ROOT / "agents" / "secret_leaks",
 )
 
@@ -123,6 +124,8 @@ def prepare_build_venv() -> Path:
             "margin-ai-code-detector",
             "--reinstall-package",
             "margin-commit-graph",
+            "--reinstall-package",
+            "margin-fine-print",
             "--reinstall-package",
             "margin-secret-leaks",
             *map(str, WORKSPACE_PACKAGES),
