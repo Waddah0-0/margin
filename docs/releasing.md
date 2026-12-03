@@ -1,8 +1,8 @@
 # Releasing
 
-margin publishes six packages to PyPI: `margin-core`, `margin-cli`, `margin-api` (which
-bundles the web UI), `margin-ai-code-detector`, `margin-commit-graph` and
-`margin-data-storyteller`. Anything marked
+margin publishes eight packages to PyPI: `margin-core`, `margin-cli`, `margin-api` (which
+bundles the web UI), `margin-ai-code-detector`, `margin-commit-graph`,
+`margin-data-storyteller`, `margin-fine-print`, and `margin-secret-leaks`. Anything marked
 `Private :: Do Not Upload` (the echo fixture, and every new agent until it is ready) is never
 uploaded.
 
@@ -17,7 +17,7 @@ publisher** and add one entry per package:
 
 | Field | Value |
 |---|---|
-| PyPI project name | `margin-core`, then `margin-cli`, `margin-api`, `margin-ai-code-detector`, `margin-commit-graph`, `margin-data-storyteller` |
+| PyPI project name | `margin-core`, then `margin-cli`, `margin-api`, `margin-ai-code-detector`, `margin-commit-graph`, `margin-data-storyteller`, `margin-fine-print`, `margin-secret-leaks` |
 | Owner | `Waddah0-0` |
 | Repository name | `margin` |
 | Workflow name | `release.yml` |

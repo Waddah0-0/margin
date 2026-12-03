@@ -141,6 +141,51 @@ def test_agent_metadata_and_lightweight_import() -> None:
             "stripe_key",
         ),
         (
+            lambda: f"STRIPE_WH = '{_tok('whsec_', '9mK2pL7vR4wQ8nZ3xJ6bC1fH5gT0yU2aB')}'",
+            "stripe_webhook_secret",
+        ),
+        (
+            lambda: (
+                "SLACK_HOOK = '"
+                + _tok(
+                    "https://hooks.slack.com/services/T8K2M9P4Q/B7N3R5X6L/",
+                    "aB3cD4eF5gH6iJ7kL8mN9oP0",
+                )
+                + "'"
+            ),
+            "slack_webhook",
+        ),
+        (
+            lambda: (
+                "PYPI_TOKEN = '"
+                + _tok(
+                    "pypi-AgEIcHlwaS5vcmc",
+                    "CJDk5mK2pL7vR4wQ8nZ3xJ6bC1fH5gT0yU2aB4cDeFgHiJkLmNoPqRsTuVwXy",
+                )
+                + "'"
+            ),
+            "pypi_token",
+        ),
+        (
+            lambda: f"NPM_TOKEN = '{_tok('npm_', '9mK2pL7vR4wQ8nZ3xJ6bC1fH5gT0yU2aB4cD')}'",
+            "npm_token",
+        ),
+        (
+            lambda: f"HF_TOKEN = '{_tok('hf_', '9mK2pL7vR4wQ8nZ3xJ6bC1fH5gT0yU2aB4c')}'",
+            "huggingface_token",
+        ),
+        (
+            lambda: (
+                "SG_KEY = '"
+                + _tok(
+                    "SG.",
+                    "9mK2pL7vR4wQ8nZ3xJ6bC1.fH5gT0yU2aB4cDeFgHiJkLmNoPqRsTuVwXyZ1234567",
+                )
+                + "'"
+            ),
+            "sendgrid_api_key",
+        ),
+        (
             lambda: f"GOOGLE_API_KEY = '{_tok('AIza', 'SyD9mK2pL7vR4wQ8nZ3xJ6bC1fH5gT0yU2aB')}'",
             "google_api_key",
         ),
@@ -647,3 +692,44 @@ async def test_long_lines_vendored_files_and_skipped_note(tmp_path: Path) -> Non
     assert ("config.json", "github_token") in found
     assert ("vendor/client.py", "aws_access_key") in found
     assert any(w.startswith("Not scanned:") and ".vscode" in w for w in result.warnings)
+
+
+async def test_allowlist_patterns_match_file_paths_in_workspace_and_history(
+    tmp_path: Path,
+) -> None:
+    if shutil.which("git") is None:
+        pytest.skip("git not installed")
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _run_git(repo, "init", "-q", "-b", "main")
+
+    ignored_secret = _tok("AKIA", "Q7M9K2P4L8N3R5X6")
+    kept_secret = _tok("npm_", "9mK2pL7vR4wQ8nZ3xJ6bC1fH5gT0yU2aB4cD")
+    hist_ignored = _tok("hf_", "9mK2pL7vR4wQ8nZ3xJ6bC1fH5gT0yU2aB4c")
+
+    (repo / "fixtures").mkdir()
+    (repo / "fixtures" / "sample.py").write_text(f'K = "{ignored_secret}"\n', encoding="utf-8")
+    (repo / "fixtures" / "old.py").write_text(f'H = "{hist_ignored}"\n', encoding="utf-8")
+    (repo / "src.py").write_text(f'N = "{kept_secret}"\n', encoding="utf-8")
+    _run_git(repo, "add", ".")
+    _run_git(repo, "commit", "-q", "-m", "initial")
+
+    (repo / "fixtures" / "old.py").write_text('H = ""\n', encoding="utf-8")
+    _run_git(repo, "add", ".")
+    _run_git(repo, "commit", "-q", "-m", "clean old", date="2026-11-02T12:00:00+00:00")
+
+    result = await SecretLeaksAgent().execute(
+        {
+            "target": str(repo),
+            "scan_git_history": True,
+            "allowlist_patterns": [r"^fixtures/"],
+        }
+    )
+    assert result.status == "ok", result.error
+    assert result.data["total_matches"] == 1
+    assert result.data["matches"][0]["file_path"] == "src.py"
+    assert result.data["matches"][0]["rule_id"] == "npm_token"
+    assert kept_secret not in result.model_dump_json()
+    assert ignored_secret not in result.model_dump_json()
+    assert hist_ignored not in result.model_dump_json()

@@ -1,0 +1,45 @@
+[project]
+name = "margin-fine-print"
+version = "0.1.0"
+description = "Reads a contract, lease, offer, or policy and puts plain-English notes in the margin."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Waddah Ali" }]
+keywords = ["contracts", "documents", "fine-print", "privacy", "pdf", "docx", "agents"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "margin-core>=0.1.3,<0.2",
+    "pypdf>=5.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Waddah0-0/margin"
+Source = "https://github.com/Waddah0-0/margin/tree/main/agents/fine_print"
+Issues = "https://github.com/Waddah0-0/margin/issues"
+Changelog = "https://github.com/Waddah0-0/margin/blob/main/agents/fine_print/CHANGELOG.md"
+
+[project.entry-points."margin.agents"]
+fine-print = "fine_print.agent:FinePrintAgent"
+
+[tool.margin]
+id = "fine-print"
+stage = "experimental"
+mirror = "Waddah0-0/margin-fine-print"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fine_print"]

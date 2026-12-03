@@ -4,13 +4,14 @@ Scans workspace files and git history for hardcoded secrets, API keys, private k
 database credentials, reporting only redacted previews.
 
 > **Status: experimental.** Runs locally with regular expressions and entropy checks; no files
-> or matched values are sent to a model. It is not on PyPI yet.
+> or matched values are sent to a model.
 
 ## What it does
 
 Point it at a local folder or a public GitHub repository and it checks current files and recent
 git commits for accidentally committed credentials, including secrets added in an earlier commit
-and removed before `HEAD`.
+and removed before `HEAD`. Local folders scan without system `git`; history scanning runs when
+git history is available.
 
 ## How it works
 
@@ -18,20 +19,21 @@ and removed before `HEAD`.
    minified files, files over 1 MB, and tool or build folders (`node_modules`, `.vscode`,
    `dist`, ...). Vendored and generated files are scanned, since secrets end up there too.
    The run warns with what was not scanned.
-2. Scans each text file line by line (very long lines in overlapping windows) for provider tokens (AWS, GitHub, GitLab, Slack, Stripe,
-   Google, OpenAI, Anthropic), PEM private key headers, database URLs with passwords, and
-   generic quoted secret assignments (`api_key`, `secret`, `token`, `password`).
+2. Scans each text file line by line (very long lines in overlapping windows) for provider tokens
+   (AWS, GitHub, GitLab, Slack tokens & webhooks, Stripe API & webhook keys, Google, OpenAI,
+   Anthropic, PyPI, npm, Hugging Face, SendGrid), PEM private key headers, database URLs with
+   passwords, and generic quoted secret assignments (`api_key`, `secret`, `token`, `password`).
 3. Drops common false positives using Shannon entropy thresholds, explicit placeholder checks
    (`example`, `changeme`, `placeholder`, `your_`, `dummy`, `xxxx`, `0000`, `<...>`, `${...}`),
    inline ignore comments (`# margin:ignore`, `pragma: allowlist secret`), and any
-   `allowlist_patterns`.
+   `allowlist_patterns` (matching file paths, lines, or values).
 4. When `scan_git_history` is true and the repository has local history, streams added lines
    from up to `history_depth` recent commits using read-only `git log` patches (excluding
    deleted files, lockfiles, binaries, and ignored folders, and capping patch size at 16 MiB).
    Each match records its commit SHA and whether it is still in `HEAD`. PEM keys are matched
    by their whole block, so a key that moved within a file is still found in `HEAD`.
 5. Replaces every matched secret with a masked preview (or header label for PEM keys) before
-   building findings, output data, or the summary.
+   building findings, output data, exports, or the summary.
 
 ## Input
 
@@ -43,7 +45,8 @@ and removed before `HEAD`.
 | `paths` | all files | Only scan these relative files or folders. |
 | `branch` | default branch | Branch to scan (GitHub URL targets only). |
 | `min_severity` | `"low"` | Minimum severity to report: `"low"`, `"medium"`, or `"high"`. |
-| `allowlist_patterns` | `[]` | Regular expressions for lines or values to ignore. |
+| `allowlist_patterns` | `[]` | Regular expressions for file paths, lines, or values to ignore. |
+| `output_dir` | empty | Folder for exported reports (`secrets.sarif.json`, `secrets.csv`, `secrets.report.html`). Filled automatically in the web UI. |
 
 ## Output
 
@@ -55,9 +58,11 @@ and removed before `HEAD`.
 - `matches`: up to 200 `SecretMatchSummary` entries with rule details, severity, source
   (`workspace` or `git_history`), `file_path`, `line`, `commit_sha`, `in_head`, `entropy`, and
   a masked `redacted_preview` (such as `AKIA...12`, `BEGIN RSA PRIVATE KEY`, or `***`).
+- `files`: exported report paths when `output_dir` is set (SARIF 2.1.0, formula-safe CSV, and
+  printable HTML).
 
 `findings` lists the same capped entries with file and commit evidence. Raw secret values are
-never stored in the result.
+never stored in the result or written to exported reports.
 
 ## Limits
 
@@ -80,8 +85,10 @@ never stored in the result.
 ## Usage
 
 ```bash
+pip install margin-cli margin-secret-leaks
 margin run secret-leaks ./path/to/repo --format markdown
 margin run secret-leaks ./path/to/repo --set scan_git_history=false --set min_severity=high
+margin run secret-leaks ./path/to/repo --set output_dir=out
 ```
 
 ```python
@@ -101,6 +108,7 @@ asyncio.run(main())
 ## Development
 
 This agent lives in the [margin](https://github.com/Waddah0-0/margin) monorepo, in
-[`agents/secret_leaks`](https://github.com/Waddah0-0/margin/tree/main/agents/secret_leaks).
+[`agents/secret_leaks`](https://github.com/Waddah0-0/margin/tree/main/agents/secret_leaks). If you are reading this in its mirror
+repository, that copy is read-only: open issues and pull requests in the main repository.
 
 Run its tests with `uv run python -m pytest agents/secret_leaks`.

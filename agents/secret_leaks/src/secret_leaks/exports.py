@@ -27,6 +27,20 @@ def remediation_for(rule_id: str, source: str) -> str:
         base = "Deactivate and delete the compromised IAM access key in AWS, then issue a new key."
     elif "github" in r or "ghp" in r or "gho" in r:
         base = "Revoke the token in GitHub Settings → Developer settings and generate a new one."
+    elif "gitlab" in r:
+        base = "Revoke the personal access token in GitLab Preferences → Access Tokens."
+    elif "pypi" in r:
+        base = "Remove the compromised token in PyPI Account Settings and create a scoped one."
+    elif "npm" in r:
+        base = "Revoke the access token in npm Access Tokens and generate a replacement."
+    elif "huggingface" in r:
+        base = "Revoke the access token in Hugging Face Settings → Access Tokens."
+    elif "slack_webhook" in r:
+        base = "Revoke and regenerate the incoming webhook URL in your Slack app settings."
+    elif "stripe_webhook" in r:
+        base = "Roll the webhook signing secret in the Stripe Developers → Webhooks dashboard."
+    elif "sendgrid" in r:
+        base = "Delete the leaked key in SendGrid Settings → API Keys and issue a new one."
     elif "openai" in r or "anthropic" in r or "stripe" in r or "slack" in r:
         base = "Revoke the leaked API key in the provider dashboard and use an env var instead."
     elif "pem" in r or "private_key" in r:

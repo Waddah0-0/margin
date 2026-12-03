@@ -1,0 +1,30 @@
+INDEPENDENT CONTRACTOR & SOFTWARE SERVICES AGREEMENT
+
+This Independent Contractor Agreement ("Agreement") is entered into on January 15, 2027, between Northstar Retail Labs Inc. ("Client") and Alex Rivera ("Contractor").
+
+1. Scope of Work and Revisions
+Contractor will design and build the analytics dashboard and data export pipeline described in Schedule A. Contractor agrees to provide unlimited revisions until Client is fully satisfied, without additional compensation.
+
+2. Compensation and Payment
+Client will pay Contractor a fixed fee of $18,500 for the deliverables in Schedule A. Invoices will be sent upon final sign-off. Late balances accrue a late fee of $250 or interest of 1.5% per month. All fees paid by Client under this Agreement are non-refundable unless otherwise agreed in writing.
+
+3. Term and Automatic Renewal
+This Agreement begins on January 15, 2027 for an initial term of 12 months. Thereafter, this Agreement will automatically renew for successive one-year terms unless either party gives written notice at least 60 days prior to the end of the current term.
+
+4. Intellectual Property
+All deliverables, code, designs, and documentation created under this Agreement shall be considered work made for hire, and Contractor hereby assigns all right, title, and interest in the deliverables and all intellectual property whether or not created during working hours to Client immediately upon creation.
+
+5. Confidentiality
+Contractor agrees to protect Client's Confidential Information. Confidentiality obligations do not apply to information that is publicly available, rightfully known prior to disclosure, or independently developed without reference to Client's Confidential Information.
+
+6. Non-Compete and Non-Solicitation
+For a period of 24 months after termination of this Agreement, Contractor shall not directly or indirectly compete or work for any competitor in the retail analytics sector, and shall not solicit any employees or clients of Client.
+
+7. Termination
+Client may terminate this Agreement immediately without cause or notice for convenience. Contractor may only terminate upon 30 days' written notice.
+
+8. Indemnification and Disputes
+Contractor shall indemnify, defend, and hold harmless Client from any and all claims, losses, damages, and liabilities arising out of Contractor's services. Any dispute under this Agreement shall be resolved exclusively by binding arbitration, and both parties waive the right to a jury trial or class action. This Agreement is governed by the laws of the State of Delaware.
+
+9. Changes to Terms
+Client reserves the right to modify these terms and rates at any time in its sole discretion, and continued work constitutes acceptance of any changes.

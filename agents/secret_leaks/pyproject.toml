@@ -8,8 +8,16 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Waddah Ali" }]
 keywords = ["secrets", "security", "credentials", "git-history", "agents"]
-# Not published yet; remove this line when the agent is ready for PyPI.
-classifiers = ["Private :: Do Not Upload"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+    "Topic :: Security",
+]
 dependencies = [
     "margin-core>=0.1.3,<0.2",  # 0.1.3: READ_ONLY_GIT_CONFIG, history reads never fetch
 ]
@@ -26,7 +34,7 @@ secret-leaks = "secret_leaks.agent:SecretLeaksAgent"
 [tool.margin]
 id = "secret-leaks"
 stage = "experimental"
-# mirror = "Waddah0-0/margin-secret-leaks"
+mirror = "Waddah0-0/margin-secret-leaks"
 
 [build-system]
 requires = ["hatchling"]

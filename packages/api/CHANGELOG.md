@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.7] - 2026-12-03
+
+### Added
+- Bundled web UI view for the Fine Print agent (`fine-print`): caveat banner, risk and protection counts, clickable extracted key-terms strip, annotated document with verbatim highlighted quotes beside margin notes, missing protections, and an interactive pre-signing checklist with one-click copy.
+- Updated Secret Leaks remediation guidance for PyPI, npm, Hugging Face, SendGrid, Slack webhook, and Stripe webhook rules.
+
 ## [0.1.6] - 2026-12-01
 
 ### Added

@@ -37,6 +37,7 @@ margin-echo = { workspace = true }
 margin-data-storyteller = { workspace = true }
 margin-commit-graph = { workspace = true }
 margin-secret-leaks = { workspace = true }
+margin-fine-print = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -65,6 +66,7 @@ mypy_path = [
     "agents/data_storyteller/src",
     "agents/commit_graph/src",
     "agents/secret_leaks/src",
+    "agents/fine_print/src",
 ]
 strict = true
 warn_return_any = true

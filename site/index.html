@@ -482,13 +482,30 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
       <section class="section band-surface" id="agents">
         <div class="wrap">
           <div class="section-header">
-            <h2 class="section-title">Five agents. One package per job.</h2>
+            <h2 class="section-title">Six agents. One package per job.</h2>
             <p class="section-sub">
               Install only what you need. The CLI, HTTP API, and web UI discover whatever is installed in your environment automatically.
             </p>
           </div>
 
           <div class="agents-list">
+            <article class="agent-row">
+              <div>
+                <h3 class="agent-name">Fine Print</h3>
+                <div class="agent-meta"><span class="live">PyPI</span> · Experimental · PDF, DOCX, TXT, MD, HTML</div>
+              </div>
+              <p class="agent-desc">
+                Reads contracts, leases, job offers, NDAs, and policies locally, extracts dates and figures, puts plain-English notes beside exact quotes in the margin, flags missing protections, and builds a pre-signing question checklist.
+              </p>
+              <div class="agent-right">
+                <div class="agent-cmd">
+                  <code>pip install margin-cli margin-fine-print</code>
+                  <button type="button" class="copy-link" data-copy="pip install margin-cli margin-fine-print">Copy</button>
+                </div>
+                <a class="agent-doc" href="https://github.com/Waddah0-0/margin/blob/main/agents/fine_print/README.md" target="_blank" rel="noopener">Documentation ↗</a>
+              </div>
+            </article>
+
             <article class="agent-row">
               <div>
                 <h3 class="agent-name">Data Storyteller</h3>
@@ -543,15 +560,15 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
             <article class="agent-row">
               <div>
                 <h3 class="agent-name">Secret Leaks</h3>
-                <div class="agent-meta">Experimental · No model required</div>
+                <div class="agent-meta"><span class="live">PyPI</span> · Experimental · No model required</div>
               </div>
               <p class="agent-desc">
-                Scans workspace files and full git history for hardcoded secrets, API keys, private keys, and credentials — reporting exact locations with strictly redacted previews.
+                Scans workspace files and full git history for hardcoded secrets, API keys, private keys, and credentials — reporting exact locations with strictly redacted previews and SARIF, CSV, or HTML exports.
               </p>
               <div class="agent-right">
                 <div class="agent-cmd">
-                  <code>margin run secret-leaks .</code>
-                  <button type="button" class="copy-link" data-copy="margin run secret-leaks .">Copy</button>
+                  <code>pip install margin-cli margin-secret-leaks</code>
+                  <button type="button" class="copy-link" data-copy="pip install margin-cli margin-secret-leaks">Copy</button>
                 </div>
                 <a class="agent-doc" href="https://github.com/Waddah0-0/margin/blob/main/agents/secret_leaks/README.md" target="_blank" rel="noopener">Documentation ↗</a>
               </div>

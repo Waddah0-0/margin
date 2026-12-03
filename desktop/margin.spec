@@ -45,6 +45,7 @@ hiddenimports: list[str] = [
     "data_storyteller.agent",
     "ai_code_detector.agent",
     "commit_graph.agent",
+    "fine_print.agent",
     "secret_leaks.agent",
 ]
 
@@ -56,6 +57,7 @@ for dist_name in (
     "margin-data-storyteller",
     "margin-ai-code-detector",
     "margin-commit-graph",
+    "margin-fine-print",
     "margin-secret-leaks",
 ):
     datas += copy_metadata(dist_name)
@@ -67,7 +69,9 @@ for pkg in (
     "data_storyteller",
     "ai_code_detector",
     "commit_graph",
+    "fine_print",
     "secret_leaks",
+    "pypdf",
 ):
     datas += collect_data_files(pkg)
     hiddenimports += collect_submodules(pkg)

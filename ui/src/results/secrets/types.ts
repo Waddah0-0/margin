@@ -45,6 +45,20 @@ export function remediationFor(ruleId: string, source: FindingSource): string {
     base = "Deactivate and delete this IAM access key in AWS, then issue a replacement.";
   } else if (r.includes("github") || r.includes("ghp") || r.includes("gho")) {
     base = "Revoke this token in GitHub Settings → Developer settings and generate a new one.";
+  } else if (r.includes("gitlab")) {
+    base = "Revoke this personal access token in GitLab Preferences → Access Tokens.";
+  } else if (r.includes("pypi")) {
+    base = "Remove this API token in PyPI Account Settings and create a new scoped token.";
+  } else if (r.includes("npm")) {
+    base = "Revoke this access token in npm Access Tokens and generate a replacement.";
+  } else if (r.includes("huggingface")) {
+    base = "Revoke this token in Hugging Face Settings → Access Tokens.";
+  } else if (r.includes("slack_webhook")) {
+    base = "Revoke and regenerate this incoming webhook URL in your Slack app settings.";
+  } else if (r.includes("stripe_webhook")) {
+    base = "Roll this webhook signing secret in the Stripe Developers → Webhooks dashboard.";
+  } else if (r.includes("sendgrid")) {
+    base = "Delete this key in SendGrid Settings → API Keys and issue a new one.";
   } else if (r.includes("openai") || r.includes("anthropic") || r.includes("stripe") || r.includes("slack")) {
     base = "Revoke this API key in the provider dashboard and load the replacement from an env var.";
   } else if (r.includes("pem") || r.includes("private_key")) {

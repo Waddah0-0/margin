@@ -179,6 +179,68 @@ _RULES: tuple[_RuleSpec, ...] = (
         min_entropy=2.2,
     ),
     _RuleSpec(
+        rule_id="stripe_webhook_secret",
+        rule_name="Stripe Webhook Secret",
+        severity="high",
+        pattern=re.compile(r"\b(whsec_[0-9A-Za-z]{24,255})\b"),
+        secret_group=1,
+        prefix_re=re.compile(r"^whsec_"),
+        min_entropy=2.5,
+    ),
+    _RuleSpec(
+        rule_id="slack_webhook",
+        rule_name="Slack Webhook URL",
+        severity="high",
+        pattern=re.compile(
+            r"(https://hooks\.slack\.com/services/T[A-Z0-9]{8,}/B[A-Z0-9]{8,}/[A-Za-z0-9]{20,})"
+        ),
+        secret_group=1,
+        prefix_re=re.compile(r"^https://hooks\.slack\.com/services/"),
+        min_entropy=2.5,
+    ),
+    _RuleSpec(
+        rule_id="pypi_token",
+        rule_name="PyPI API Token",
+        severity="high",
+        pattern=re.compile(
+            r"(?<![A-Za-z0-9_-])(pypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{50,255})(?![A-Za-z0-9_-])"
+        ),
+        secret_group=1,
+        prefix_re=re.compile(r"^pypi-"),
+        min_entropy=2.5,
+    ),
+    _RuleSpec(
+        rule_id="npm_token",
+        rule_name="npm Access Token",
+        severity="high",
+        pattern=re.compile(r"(?<![A-Za-z0-9_-])(npm_[A-Za-z0-9]{36,64})(?![A-Za-z0-9_-])"),
+        secret_group=1,
+        prefix_re=re.compile(r"^npm_"),
+        min_entropy=2.5,
+    ),
+    _RuleSpec(
+        rule_id="huggingface_token",
+        rule_name="Hugging Face Token",
+        severity="high",
+        pattern=re.compile(r"(?<![A-Za-z0-9_-])(hf_[A-Za-z0-9]{30,255})(?![A-Za-z0-9_-])"),
+        secret_group=1,
+        prefix_re=re.compile(r"^hf_"),
+        min_entropy=2.5,
+    ),
+    _RuleSpec(
+        rule_id="sendgrid_api_key",
+        rule_name="SendGrid API Key",
+        severity="high",
+        pattern=re.compile(
+            r"(?<![A-Za-z0-9_.-])"
+            r"(SG\.[A-Za-z0-9_-]{20,24}\.[A-Za-z0-9_-]{40,48})"
+            r"(?![A-Za-z0-9_.-])"
+        ),
+        secret_group=1,
+        prefix_re=re.compile(r"^SG\."),
+        min_entropy=2.5,
+    ),
+    _RuleSpec(
         rule_id="anthropic_api_key",
         rule_name="Anthropic API Key",
         severity="high",
@@ -314,6 +376,11 @@ def is_inline_ignored(line: str) -> bool:
 def compile_allowlist(patterns: list[str]) -> list[re.Pattern[str]]:
     """Compile user-supplied allowlist regular expressions."""
     return [re.compile(p) for p in patterns]
+
+
+def is_path_allowlisted(file_path: str, allowlist: list[re.Pattern[str]]) -> bool:
+    """Return True when ``file_path`` matches any allowlist regular expression."""
+    return any(pattern.search(file_path) for pattern in allowlist)
 
 
 def _is_allowlisted(

@@ -66,6 +66,7 @@ def test_real_agents_follow_the_standard() -> None:
         "commit_graph": [],
         "data_storyteller": [],
         "echo": [],
+        "fine_print": [],
         "secret_leaks": [],
     }
 
@@ -233,5 +234,11 @@ def test_only_working_agents_with_a_mirror_key_are_targets() -> None:
         ),
         mirror_agents.MirrorTarget(
             "data-storyteller", "agents/data_storyteller", "Waddah0-0/margin-data-storyteller"
+        ),
+        mirror_agents.MirrorTarget(
+            "fine-print", "agents/fine_print", "Waddah0-0/margin-fine-print"
+        ),
+        mirror_agents.MirrorTarget(
+            "secret-leaks", "agents/secret_leaks", "Waddah0-0/margin-secret-leaks"
         ),
     ]  # echo is never mirrored

@@ -46,7 +46,7 @@ class SecretLeaksInput(AgentInput):
     )
     allowlist_patterns: list[str] = Field(
         default_factory=list,
-        description="Regular expressions matching values or lines to suppress.",
+        description="Regular expressions matching file paths, lines, or values to suppress.",
     )
     output_dir: str | None = Field(
         default=None,

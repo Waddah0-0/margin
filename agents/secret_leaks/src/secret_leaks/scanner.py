@@ -40,6 +40,7 @@ from secret_leaks.rules import (
     CandidateMatch,
     compile_allowlist,
     digest_text,
+    is_path_allowlisted,
     scan_line,
     strip_control_chars,
 )
@@ -374,6 +375,13 @@ async def _scan_workspace_files(
             frac = 0.1 + 0.4 * (idx / max(total_files, 1))
             ctx.report_progress("workspace", strip_control_chars(file_info.path), frac)
 
+        safe_path = strip_control_chars(file_info.path)
+        if allowlist and (
+            is_path_allowlisted(file_info.path, allowlist)
+            or is_path_allowlisted(safe_path, allowlist)
+        ):
+            continue
+
         try:
             # Reading and the regexes run off the event loop, so the API stays responsive.
             found = await asyncio.to_thread(
@@ -388,7 +396,6 @@ async def _scan_workspace_files(
             continue
 
         files_scanned += 1
-        safe_path = strip_control_chars(file_info.path)
         raw_repo_path = _repo_path_for(ws, file_info.path)
         for line_no, candidate, digest in found:
             key = (candidate.rule_id, safe_path, digest)
@@ -601,6 +608,10 @@ async def _scan_git_history(
 
         ws_path = git.to_workspace_path(repo_path)
         if ws_path is None or not classify_path(ws_path, SCAN_FILTERS).keep:
+            return
+        if allowlist and (
+            is_path_allowlisted(ws_path, allowlist) or is_path_allowlisted(repo_path, allowlist)
+        ):
             return
         for candidate in scan_line(
             line_text, allowlist=allowlist, min_severity=params.min_severity
