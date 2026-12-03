@@ -271,7 +271,7 @@ pre {
 /* ---- Hero (Pure white / deep black, centered monumental Google Sans) -------------------- */
 
 .hero {
-  padding: clamp(72px, 10vw, 132px) 0 clamp(64px, 8vw, 96px);
+  padding: clamp(48px, 6vw, 84px) 0 clamp(36px, 4.5vw, 56px);
   text-align: center;
 }
 
@@ -1333,13 +1333,13 @@ pre {
 
 .closing {
   max-width: 1520px;
-  padding: clamp(128px, 16vw, 220px) clamp(24px, 4.5vw, 64px);
+  padding: clamp(64px, 8vw, 112px) clamp(24px, 4.5vw, 64px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 36px;
+  gap: 28px;
 }
 
 .closing h2 {
@@ -1375,43 +1375,6 @@ pre {
 
 .closing-meta a:hover {
   color: var(--blue);
-}
-
-.footer {
-  border-top: 1px solid var(--hairline);
-  padding: 32px 0 44px;
-  font-size: 13.5px;
-  color: var(--ink-2);
-}
-
-.footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 32px;
-}
-
-.footer-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-}
-
-.footer-links a {
-  text-decoration: none;
-  color: var(--ink-2);
-  transition: color var(--fast) var(--ease);
-}
-
-.footer-links a:hover {
-  color: var(--ink);
 }
 
 /* ---- Responsive (Tablets & Phones) ------------------------------------------------------ */
@@ -1695,8 +1658,8 @@ pre {
   }
 
   .closing {
-    padding: 96px 28px;
-    gap: 28px;
+    padding: 56px 24px;
+    gap: 24px;
   }
 
   .closing h2 {
@@ -1704,20 +1667,6 @@ pre {
     max-width: 17ch;
     text-wrap: balance;
     line-height: 1.12;
-  }
-
-  .footer {
-    padding: 32px 0 40px;
-  }
-
-  .footer-inner {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .footer-links {
-    gap: 10px 18px;
   }
 }
 
@@ -1727,8 +1676,8 @@ pre {
   }
 
   .closing {
-    padding: 88px 28px;
-    gap: 26px;
+    padding: 52px 22px;
+    gap: 22px;
   }
 
   .closing-meta {
@@ -1812,7 +1761,11 @@ pre {
 /* ---- Edited Product Demo Reel ----------------------------------------------------------- */
 
 .demo-band {
-  padding: clamp(32px, 4.5vw, 56px) 0 clamp(40px, 5vw, 64px);
+  padding: clamp(24px, 3vw, 40px) 0 clamp(28px, 3.5vw, 44px);
+}
+
+.demo-inner {
+  max-width: min(1060px, 118vh);
 }
 
 .demo-frame {
@@ -2123,46 +2076,45 @@ pre {
   gap: 16px;
 }
 
-/* ---- Big Architectural Editorial Footer ------------------------------------------------- */
+/* ---- Editorial Footer ------------------------------------------------------------------- */
 
 .footer-big {
   border-top: 1px solid var(--hairline-strong);
   background: var(--surface);
-  padding: clamp(56px, 7vw, 88px) 0 0;
-  overflow: hidden;
+  padding: clamp(40px, 4.5vw, 56px) 0 24px;
 }
 
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 1.5fr) repeat(3, minmax(150px, 1fr));
-  gap: 40px 48px;
-  padding-bottom: clamp(44px, 5vw, 68px);
+  grid-template-columns: minmax(220px, 1.35fr) repeat(3, minmax(140px, 1fr));
+  gap: 28px 40px;
+  padding-bottom: 32px;
 }
 
 .footer-about {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
+  gap: 12px;
 }
 
 .footer-tagline {
   margin: 0;
   max-width: 34ch;
-  font-size: 14.5px;
-  line-height: 1.62;
+  font-size: 13.5px;
+  line-height: 1.55;
   color: var(--ink-2);
 }
 
 .footer-cta-row {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 4px;
+  gap: 3px;
+  margin-top: 2px;
 }
 
 .footer-dl-link {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--blue);
   text-decoration: none;
@@ -2175,20 +2127,20 @@ pre {
 
 .footer-ver {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
 .footer-col {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .footer-heading {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--ink);
   letter-spacing: 0.01em;
@@ -2200,11 +2152,12 @@ pre {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .footer-col a {
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.4;
   color: var(--ink-2);
   text-decoration: none;
   transition: color var(--fast) var(--ease);
@@ -2221,10 +2174,10 @@ pre {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
-  padding: 20px 0;
+  gap: 10px 24px;
+  padding: 18px 0 0;
   border-top: 1px solid var(--hairline);
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
@@ -2245,18 +2198,6 @@ pre {
   color: var(--ink);
 }
 
-.footer-wordmark {
-  font-size: clamp(5.5rem, 19vw, 15.5rem);
-  font-weight: 500;
-  line-height: 0.84;
-  letter-spacing: -0.055em;
-  color: var(--hairline);
-  user-select: none;
-  padding-top: 12px;
-  margin-bottom: -0.06em;
-  text-align: center;
-}
-
 @media (max-width: 1020px) {
   .pillars {
     grid-template-columns: 1fr;
@@ -2269,11 +2210,16 @@ pre {
   }
 
   .footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 24px;
   }
 
   .footer-about {
     grid-column: 1 / -1;
+  }
+
+  .footer-tagline {
+    max-width: 56ch;
   }
 }
 
@@ -2311,8 +2257,23 @@ pre {
     grid-column: 2;
   }
 
+  .footer-big {
+    padding: 36px 0 22px;
+  }
+
   .footer-grid {
-    grid-template-columns: 1fr;
-    gap: 32px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 20px;
+    padding-bottom: 24px;
+  }
+
+  .footer-col:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer-col:last-child ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 20px;
   }
 }
