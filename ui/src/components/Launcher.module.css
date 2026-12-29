@@ -1,254 +1,131 @@
-.wrap {
+.form {
   display: grid;
-  gap: 14px;
+  grid-template-columns: minmax(220px, 29%) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 14px;
 }
 
-/* a sentence with two blanks: the words are quiet, what you fill in is ink */
-.sentence {
+.form[data-simple] { grid-template-columns: minmax(0, 1fr) auto; }
+
+.field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pick, .box {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px 14px;
-  font-size: 34px;
-  font-stretch: 96%;
-  line-height: 52px;
-  letter-spacing: -0.028em;
-}
-
-.word {
-  font-weight: 400;
-  color: var(--ink-3);
-}
-
-.picker {
-  display: inline-flex;
-}
-
-.pick {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  box-shadow: 0 2px 0 var(--ink);
-  font-weight: 700;
-  line-height: 46px;
-  color: var(--ink);
-  white-space: nowrap;
-  transition: box-shadow var(--fast) var(--ease);
-}
-
-.pick:hover,
-.pick[aria-expanded="true"] {
-  box-shadow: 0 3px 0 var(--ink);
-}
-
-.pick :global(.icon) {
-  color: var(--ink-3);
-}
-
-.blank {
-  flex: 1 1 260px;
   min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: 0 2px 0 var(--rule-2);
-  font-weight: 500;
-  line-height: 46px;
-  color: var(--ink);
-  text-align: left;
-  transition: box-shadow var(--fast) var(--ease);
-}
-
-.blank::placeholder {
-  font-weight: 400;
-  color: var(--ink-3);
-  opacity: 0.75;
-}
-
-.blank:hover {
-  box-shadow: 0 2px 0 var(--ink-3);
-}
-
-.blank:focus {
-  outline: none;
-  box-shadow: 0 2px 0 var(--ink);
-}
-
-/* the file blank is a drop target, so it is drawn like the form's drop zone: a dashed box */
-.file {
-  display: inline-flex;
-  align-items: center;
   gap: 10px;
-  padding: 6px 14px;
-  border: 1px dashed var(--rule-2);
+  height: 50px;
+  padding-inline: 15px;
+  border: 1px solid var(--rule-2);
+  border-radius: var(--radius);
   background: var(--paper-raised);
-  box-shadow: none;
-  font-size: 18px;
-  font-weight: 400;
-  line-height: 30px;
-  letter-spacing: -0.01em;
-  color: var(--ink-2);
-  transition:
-    border-color var(--fast) var(--ease),
-    color var(--fast) var(--ease);
+  text-align: left;
+  font-size: 16px;
+  transition: border-color var(--fast) var(--ease);
 }
 
-.file:hover:not(:disabled) {
-  border-color: var(--ink-3);
-  box-shadow: none;
-  color: var(--ink);
-}
-
-.file:focus-visible {
-  border-color: var(--blue);
-  box-shadow: none;
-}
-
-.fileIcon {
-  flex-shrink: 0;
-  color: var(--ink-3);
-}
-
-.fileLabel {
-  min-width: 0;
+.pick span, .file span {
+  flex: 1;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.sentence[data-dragging] .file {
-  border-style: solid;
-  border-color: var(--blue);
-  background: var(--blue-tint);
-  color: var(--blue);
+.pick:hover, .pick[aria-expanded="true"], .box:hover { border-color: var(--ink-3); }
+.box:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-tint); }
+.box[data-error="true"] { border-color: var(--red); }
+.box[data-file] { border-style: dashed; }
+.box[data-dragging] { border-color: var(--blue); background: var(--blue-tint); }
+.box input, .file {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  outline: 0;
+  background: none;
+  font-weight: 400;
 }
 
-.sentence[data-dragging] .fileIcon {
-  color: var(--blue);
-}
-
-.go {
-  align-self: center;
-  letter-spacing: 0;
-  font-stretch: 100%;
-}
+.box input::placeholder { color: var(--ink-3); }
+.file { display: flex; align-items: center; gap: 10px; text-align: left; }
+.inline { display: grid; place-items: center; width: 36px; height: 36px; margin-right: -8px; }
+.inline:hover { background: var(--paper-sunk); }
+.form .go { min-width: 118px; height: 50px; font-size: 16px; }
 
 .below {
+  grid-column: 1 / -1;
   display: flex;
+  align-items: center;
+  gap: 8px 20px;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  align-items: baseline;
   font-size: 13px;
-  line-height: 20px;
-  color: var(--ink-3);
-}
-
-.below > :first-child {
-  max-width: 640px;
-}
-
-.below :global(.link) {
   color: var(--ink-2);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
-.error {
-  color: var(--red);
-}
-
-/* ---- the agent menu ---- */
+.below a { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; }
+.below a[aria-disabled="true"] { opacity: 0.55; cursor: wait; }
+.below a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.below [role="alert"] { color: var(--red); }
 
 .menu {
   position: fixed;
   inset: auto;
-  width: min(400px, calc(100vw - 16px));
+  width: min(420px, calc(100% - 24px));
   margin: 0;
-  padding: 4px;
-  border: 1px solid var(--ink);
+  padding: 5px;
+  border: 1px solid var(--rule-2);
   border-radius: var(--radius);
   background: var(--paper-raised);
   box-shadow: var(--shadow-pop);
   color: var(--ink);
   font-size: 14px;
-  line-height: 20px;
-  letter-spacing: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.menu:popover-open {
-  animation: rise var(--fast) var(--ease) both;
-}
-
+.menu:popover-open { animation: rise var(--fast) var(--ease) both; }
 .option {
   display: flex;
   gap: 12px;
   align-items: start;
   width: 100%;
-  padding: 9px 10px;
-  border-radius: 1px;
+  padding: 11px;
   text-align: left;
+  outline-offset: -2px;
 }
 
-.option:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.option:disabled { opacity: 0.6; cursor: not-allowed; }
+.option:hover:not(:disabled), .option:focus-visible { background: var(--paper-sunk); }
+.optionText { display: grid; flex: 1; gap: 2px; overflow-wrap: anywhere; }
+.optionAbout { font-size: 13px; font-weight: 400; line-height: 18px; color: var(--ink-2); }
+
+@media (max-width: 900px) {
+  .form { gap: 10px; }
+  .form .go { min-width: 90px; }
+  .box, .pick { padding-inline: 10px; font-size: 15px; }
 }
 
-.option:hover:not(:disabled),
-.option:focus-visible {
-  background: var(--paper-sunk);
+@media (max-width: 650px), (min-width: 761px) and (max-width: 820px) {
+  .form { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 10px; }
+  .form:not([data-simple]) .field:first-child { grid-column: 1 / -1; }
+  .box, .pick { font-size: 16px; }
+  .form .go { min-width: 76px; padding-inline: 14px; }
+  .field { gap: 5px; }
+  .below a { min-height: 28px; }
 }
 
-.optionText {
-  display: grid;
-  flex: 1;
-  gap: 1px;
-  min-width: 0;
-}
-
-.optionName {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 650;
-}
-
-.optionTag {
-  font-weight: 600;
-}
-
-.optionAbout {
-  font-size: 12.5px;
-  line-height: 18px;
-  color: var(--ink-2);
-}
-
-.optionCheck {
-  margin-top: 3px;
-  visibility: hidden;
-}
-
-.option[aria-selected="true"] .optionCheck {
-  visibility: visible;
-}
-
-@media (max-width: 760px) {
-  .sentence {
-    font-size: 26px;
-    line-height: 42px;
-  }
-
-  .pick,
-  .blank {
-    line-height: 38px;
-  }
-
-  .blank {
-    flex-basis: 100%;
-  }
-
-  .file {
-    font-size: 16px;
-    line-height: 26px;
-  }
+@media (max-width: 440px) {
+  .form, .form[data-simple] { grid-template-columns: minmax(0, 1fr); }
+  .form .go { height: 46px; }
+  .box, .pick { height: 46px; padding-inline: 12px; }
+  .below { justify-content: center; text-align: center; }
 }

@@ -121,7 +121,7 @@ function RunLog({ run, timeline, working }: { run: RunView; timeline: ProgressEv
   const end = run.finished_at ? Date.parse(run.finished_at) : undefined;
 
   return (
-    <section className={styles.section}>
+    <section className={styles.logSection} data-open={open}>
       <ListHead label="Log" count={stages.length}>
         {!live && (
           <button type="button" className="link" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -156,6 +156,10 @@ function RunLog({ run, timeline, working }: { run: RunView; timeline: ProgressEv
 
 export function RunPage() {
   const { runId = "" } = useParams();
+  return <RunDetail key={runId} runId={runId} />;
+}
+
+function RunDetail({ runId }: { runId: string }) {
   const { run, timeline, error, missing } = useLiveRun(runId);
   const agents = useAgents();
   const [cancelling, setCancelling] = useState(false);
@@ -177,7 +181,7 @@ export function RunPage() {
           </LinkButton>
         }
       >
-        <p>Runs are kept in memory for an hour, and are lost when the API restarts.</p>
+        <p>The run may have expired, or its link may be incorrect.</p>
       </EmptyState>
     );
   }
@@ -293,6 +297,14 @@ export function RunPage() {
               >
                 {again ? "Run again" : "New run"}
               </LinkButton>
+            )}
+            {error && live && (
+              <span className={styles.runError} role="status">
+                Connection interrupted.{" "}
+                <button type="button" className="link" onClick={() => window.location.reload()}>
+                  Reconnect
+                </button>
+              </span>
             )}
             {cancelError && <span className={styles.runError}>{cancelError}</span>}
           </div>

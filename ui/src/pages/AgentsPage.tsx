@@ -2,6 +2,7 @@ import { useAgents } from "../api/hooks";
 import { AgentIndex } from "../components/AgentIndex";
 import { Block, ListHead } from "../components/Block";
 import { GitMissingBanner } from "../components/GitMissingBanner";
+import { ListTools, useListFilter } from "../components/ListTools";
 import { PageLoading } from "../components/Loading";
 import { PageHead } from "../components/PageHead";
 import { EmptyState, ErrorState } from "../components/States";
@@ -14,13 +15,19 @@ export function AgentsPage() {
   const list = agents.data?.agents ?? [];
   const gitAvailable = agents.data?.git_available ?? true;
   const showGitWarning = !gitAvailable && list.some((a) => a.requires_git);
+  const search = useListFilter();
+  const filtered = list.filter(
+    (agent) =>
+      (!search.filter || (agent.uses_llm ? "model" : "standalone") === search.filter) &&
+      search.matches(agent.id, agent.name, agent.description, agent.primary_input),
+  );
   const failed = Object.entries(agents.data?.load_errors ?? {});
 
   return (
     <>
       <PageHead
         title="Agents"
-        lede="Every agent installed alongside the API. Each one takes typed input and returns a result with its evidence."
+        lede="Choose an agent to see its inputs, adjust the options, and start a run."
       />
 
       {showGitWarning && <GitMissingBanner />}
@@ -51,8 +58,19 @@ export function AgentsPage() {
 
       {list.length > 0 && (
         <section className={styles.section}>
-          <ListHead label="Installed" count={list.length} />
-          <AgentIndex agents={list} gitAvailable={gitAvailable} />
+          <ListHead label="Installed" count={filtered.length} />
+          <Block rule={false} className={styles.filters}>
+            <ListTools
+              state={search}
+              placeholder="Search agents"
+              label="Model usage"
+              options={{ "": "All agents", model: "Uses a model", standalone: "No model" }}
+              refresh={agents.reload}
+              loading={agents.loading}
+              count={filtered.length}
+            />
+          </Block>
+          <AgentIndex agents={filtered} gitAvailable={gitAvailable} />
         </section>
       )}
     </>

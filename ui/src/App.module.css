@@ -27,3 +27,21 @@
   background: var(--margin-line);
   pointer-events: none;
 }
+
+.main:focus {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  top: 8px;
+  z-index: 10;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--on-ink);
+  transform: translateY(-150%);
+}
+
+.skip:focus {
+  transform: none;
+}

@@ -18,12 +18,26 @@ export function RunList({ runs, agents }: { runs: RunView[]; agents: AgentInfo[]
         return (
           <li key={run.run_id}>
             <Link to={`/runs/${run.run_id}`} className={`m-grid ${styles.row}`} viewTransition>
-              <span className={`m-note ${styles.when}`}>{timeAgo(run.created_at)}</span>
+              <time
+                className={`m-note ${styles.when}`}
+                dateTime={run.created_at}
+                title={new Date(run.created_at).toLocaleString()}
+              >
+                {timeAgo(run.created_at)}
+              </time>
               <span className={styles.body}>
                 <span className={styles.main}>
                   <span className={styles.name}>{name}</span>
                   <span className={styles.summary}>
-                    {run.result?.summary ?? run.progress?.message ?? "Waiting to start"}
+                    {run.result?.summary ||
+                      run.result?.error ||
+                      run.question?.title ||
+                      run.progress?.message ||
+                      (run.status === "queued"
+                        ? "Waiting to start"
+                        : run.status === "cancelled"
+                          ? "Stopped before completion"
+                          : "")}
                   </span>
                 </span>
                 <span className={styles.meta}>

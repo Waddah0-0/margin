@@ -21,8 +21,8 @@ Graph's tree, a commit's notes hang in the page margin, level with the commit. T
 lanes are ink, not one colour per branch: red still only means flagged (a revert, a quick
 fix).
 
-There are no cards, no avatars and no hero. Sections are separated by hairlines. A list
-starts with one firm rule.
+Hairlines separate sections and a firm rule starts each list. The launcher has a small
+illustration of marked paper and a pencil, drawn in the same inks as the page.
 
 ## Colour
 
@@ -34,10 +34,8 @@ Paper, ink, and an editor's two-ended pencil.
   a run in progress, keyboard focus.
 
 Nothing else is coloured. The primary action is filled with ink, and there is one per view.
-Links are underlined. If something is red or blue, an agent or a check put it there. The
-one exception is the margin line itself, a faded red like the line on ruled paper; it never
-marks anything. Behind the page sits a faint warm light, like a desk lamp on the paper. It is
-never red or blue, so it can't be mistaken for a mark.
+Text links are underlined. The margin rule and the launcher sketch borrow the pencil colours.
+Behind the page sits a faint warm light, like a desk lamp on the paper.
 
 The tokens are in `src/styles/theme.css`, written by hand. Each one holds its light and dark
 value with `light-dark()`, so the theme switch only changes `color-scheme`.
@@ -46,9 +44,9 @@ value with `light-dark()`, so the theme switch only changes `color-scheme`.
 
 Three voices, so you can tell who is speaking:
 
-- Archivo, a grotesque, is the interface: titles, labels, buttons.
-- Newsreader, a serif, is whatever an agent wrote: summaries, findings, the story, the last
-  thing a running agent said, the estimate itself.
+- Archivo, a grotesque, sets navigation, section labels, and buttons.
+- Newsreader, a serif, sets page titles and what agents write, including summaries, findings,
+  stories, progress updates and estimates.
 - JetBrains Mono is evidence: code, paths, ids, measured numbers.
 
 All three are bundled (SIL Open Font License). Text is in sentence case. Capitals are kept
@@ -62,7 +60,7 @@ and blue to the left.
 
 ## Shape and motion
 
-Corners are 2px. Controls have a 1px border and a white fill. Shadows appear only on things
+Controls have 5px corners, a 1px border and a solid fill. Shadows appear only on things
 that float over the page (the agent menu, the fact panel).
 
 Motion is short and only shows a change of state: a page settling in, a panel opening, the

@@ -780,7 +780,10 @@ function HistoryView({ run, result, data }: ResultViewProps & { data: HistoryDat
 }
 
 export function HistoryResult(props: ResultViewProps) {
-  const data = props.result.status === "error" ? null : asHistoryData(props.result.data);
+  const data = useMemo(
+    () => (props.result.status === "error" ? null : asHistoryData(props.result.data)),
+    [props.result],
+  );
   if (!data) return <GenericResult {...props} />;
   return <HistoryView {...props} data={data} />;
 }

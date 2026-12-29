@@ -31,7 +31,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
+  min-height: 42px;
   padding: 0 12px;
   border: 1px solid var(--rule-2);
   border-radius: var(--radius);
@@ -60,7 +60,7 @@
 }
 
 .box[data-size="l"] {
-  min-height: 46px;
+  min-height: 48px;
   padding: 0 14px;
   font-size: 16px;
 }
@@ -84,7 +84,7 @@
 
 .input::placeholder {
   color: var(--ink-3);
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .input:disabled {
@@ -241,7 +241,7 @@ select.input {
   padding: 0 12px;
   font-size: 13px;
   font-weight: 550;
-  line-height: 28px;
+  line-height: 34px;
   color: var(--ink-2);
   transition:
     background-color var(--fast) var(--ease),
@@ -305,8 +305,8 @@ select.input {
 .drop {
   display: flex;
   align-items: center;
-  min-height: 64px;
-  padding: 12px 14px;
+  min-height: 100px;
+  padding: 20px;
   border: 1px dashed var(--rule-2);
   border-radius: var(--radius);
   background: var(--paper-raised);
@@ -341,7 +341,8 @@ select.input {
 }
 
 .accepts {
-  margin-left: auto;
+  width: 100%;
+  text-align: center;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-3);
@@ -411,4 +412,25 @@ select.input {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
+}
+
+.field, .group { grid-template-columns: minmax(0,1fr); }
+.support, .chipText, .rowText { overflow-wrap: anywhere; }
+.chip { min-width: 0; max-width: 100%; }
+.chipRemove { flex-shrink: 0; }
+.segmented { min-width: 0; max-width: 100%; }
+.segment { flex: 1 1 auto; text-align: center; }
+.segment span { overflow-wrap: anywhere; }
+.segment:first-child span { border-radius: 4px 0 0 4px; }
+.segment:last-child span { border-radius: 0 4px 4px 0; }
+.empty { justify-content: center; }
+.empty button { height: 34px; }
+@media (max-width: 600px) {
+  .segment span { padding-inline: 6px; line-height: 38px; }
+  .box .input { font-size: 16px; }
+  .drop { padding: 16px 10px; }
+  .fileActions { margin-left: 0; }
+  .switchMode { min-height: 32px; }
+  .row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .row:has(.switch) { grid-template-columns: minmax(0, 1fr) auto; }
 }

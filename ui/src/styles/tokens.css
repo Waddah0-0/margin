@@ -7,15 +7,15 @@
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
 
   /* the page: a margin, the ruled line, then the text */
-  --page-max: 1440px;
-  --page-pad: 32px;
-  --margin-w: 196px;
-  --gutter: 28px;
+  --page-max: 1344px;
+  --page-pad: 48px;
+  --margin-w: 170px;
+  --gutter: 32px;
   --line-x: calc(var(--page-pad) + var(--margin-w) + var(--gutter));
   --measure: 660px;
 
-  --radius: 2px;
-  --control-h: 36px;
+  --radius: 5px;
+  --control-h: 40px;
 
   --fast: 120ms;
   --med: 220ms;
@@ -24,16 +24,16 @@
 
 @media (max-width: 1100px) {
   :root {
-    --page-pad: 20px;
-    --margin-w: 136px;
-    --gutter: 20px;
+    --page-pad: 24px;
+    --margin-w: 144px;
+    --gutter: 24px;
   }
 }
 
 /* on a phone the margin folds away: notes sit above their text, the line hugs the edge */
 @media (max-width: 760px) {
   :root {
-    --page-pad: 16px;
+    --page-pad: 18px;
     --line-x: 14px;
   }
 }

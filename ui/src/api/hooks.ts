@@ -31,11 +31,15 @@ export function useLoad<T>(load: () => Promise<T>, key = ""): Loadable<T> {
   // biome-ignore lint/correctness/useExhaustiveDependencies: key and tick are the triggers
   useEffect(() => {
     let live = true;
-    setState((s) => ({ ...s, loading: true }));
-    latest.current().then(
-      (data) => live && setState({ data, loading: false }),
-      (error: Error) => live && setState({ error, loading: false }),
-    );
+    // Let a superseded mount (including Strict Mode's probe) clean up before starting I/O.
+    queueMicrotask(() => {
+      if (!live) return;
+      setState((s) => (s.loading ? s : { ...s, loading: true }));
+      latest.current().then(
+        (data) => live && setState({ data, loading: false }),
+        (error: Error) => live && setState({ error, loading: false }),
+      );
+    });
     return () => {
       live = false;
     };
@@ -49,9 +53,10 @@ let agentsCache: Promise<AgentList> | undefined;
 
 export function fetchAgents(fresh = false): Promise<AgentList> {
   if (fresh || !agentsCache) {
-    agentsCache = call(api.GET("/agents"));
-    agentsCache.catch(() => {
-      agentsCache = undefined;
+    const request = call(api.GET("/agents"));
+    agentsCache = request;
+    request.catch(() => {
+      if (agentsCache === request) agentsCache = undefined;
     });
   }
   return agentsCache;
@@ -70,12 +75,19 @@ export function useAgents(): Loadable<AgentList> {
 export function useRuns(limit = 50): Loadable<RunView[]> {
   const runs = useLoad(() => call(api.GET("/runs", { params: { query: { limit } } })), String(limit));
   const active = runs.data?.some((r) => !isFinished(r.status)) ?? false;
-  const { reload } = runs;
+  const { loading, reload } = runs;
   useEffect(() => {
-    if (!active) return;
-    const timer = setInterval(reload, 2500);
-    return () => clearInterval(timer);
-  }, [active, reload]);
+    if (loading) return;
+    const resume = () => {
+      if (!document.hidden) reload();
+    };
+    const timer = active ? setTimeout(resume, 2500) : undefined;
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [active, loading, reload]);
   return runs;
 }
 
@@ -107,17 +119,22 @@ export function useLiveRun(runId: string): LiveRun {
     setError(undefined);
     setMissing(false);
 
+    let seen = 0;
     const refresh = () =>
       call(api.GET("/runs/{run_id}", { params: { path: { run_id: runId } } })).then(
         (view) => {
-          if (!live) return view;
+          if (!live || view.last_event < seen) return undefined;
+          seen = view.last_event;
+          setError(undefined);
           setRun(view);
           return view;
         },
         (err: Error & { status?: number }) => {
           if (!live) return undefined;
-          if (err.status === 404) setMissing(true);
-          else setError(err);
+          if (err.status === 404) {
+            setMissing(true);
+            stop();
+          } else setError(err);
           return undefined;
         },
       );
@@ -141,19 +158,30 @@ export function useLiveRun(runId: string): LiveRun {
       }, 2000);
     };
 
-    refresh().then((view) => {
+    const connect = async () => {
+      if (!live) return;
+      const view = await refresh();
       if (!live || !view) return;
       // A finished run's stream replays its buffered events and ends, which fills in the
       // stage history; a live one keeps streaming until the result. The view already
       // includes every event up to `last_event`, so replayed ones only add to the timeline.
-      const seen = view.last_event ?? 0;
-      const isNew = (e: Event) => Number((e as MessageEvent).lastEventId) > seen;
+      const isNew = (e: Event) => {
+        const seq = Number((e as MessageEvent).lastEventId);
+        if (!live || seq <= seen) return false;
+        seen = seq;
+        setError(undefined);
+        return true;
+      };
       source = new EventSource(`${API_URL}/runs/${encodeURIComponent(runId)}/events`);
       if (view.status === "queued") pollWhileQueued();
       source.addEventListener("status", (e) => {
         if (!isNew(e)) return;
         const { status } = JSON.parse((e as MessageEvent).data) as { status: RunStatus };
         if (status === "queued") pollWhileQueued();
+        else if (poll) {
+          clearInterval(poll);
+          poll = undefined;
+        }
         setRun((r) =>
           r
             ? {
@@ -172,25 +200,32 @@ export function useLiveRun(runId: string): LiveRun {
       });
       source.addEventListener("progress", (e) => {
         const event = JSON.parse((e as MessageEvent).data) as ProgressEvent;
+        if (!live) return;
         setTimeline((t) => [...t, event]);
+        if (!isNew(e)) return;
         setRun((r) => (r ? { ...r, progress: event } : r));
       });
       source.addEventListener("result", (e) => {
+        stop();
+        if (!isNew(e)) return;
         const { status, result } = JSON.parse((e as MessageEvent).data) as {
           status: RunStatus;
           result: AgentResult | null;
         };
-        stop();
         setRun((r) => (r ? { ...r, status, result } : r));
         refresh(); // picks up finished_at and the final view
       });
+      source.onopen = () => {
+        if (live) setError(undefined);
+      };
       source.onerror = () => {
         // EventSource retries on its own; check the run still exists so we don't retry forever
         refresh().then((v) => {
-          if (!v || isFinished(v.status)) stop();
+          if (v && isFinished(v.status)) stop();
         });
       };
-    });
+    };
+    queueMicrotask(connect);
 
     return () => {
       live = false;

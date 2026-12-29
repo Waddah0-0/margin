@@ -4,7 +4,8 @@
  * and launches the installer in the desktop app, or opens the release page in a browser.
  */
 import { useEffect, useId, useRef, useState } from "react";
-import { api, call, type UpdateStatus } from "../api/client";
+import { api, call } from "../api/client";
+import { useLoad } from "../api/hooks";
 import { openExternal } from "../lib/desktop";
 import { Icon } from "./Icon";
 import styles from "./UpdateButton.module.css";
@@ -78,7 +79,7 @@ function formatDate(iso?: string | null): string | null {
 }
 
 export function UpdateButton() {
-  const [status, setStatus] = useState<UpdateStatus>();
+  const { data: status } = useLoad(() => call(api.GET("/updates")));
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<"idle" | "downloading" | "started">("idle");
   const [error, setError] = useState<string>();
@@ -86,17 +87,7 @@ export function UpdateButton() {
   const popoverId = useId();
 
   useEffect(() => {
-    let live = true;
-    call(api.GET("/updates")).then(
-      (data) => {
-        if (live) setStatus(data);
-      },
-      () => {
-        // Offline or unreachable: stay hidden without disturbing the user.
-      },
-    );
     return () => {
-      live = false;
       if (closeTimer.current) clearTimeout(closeTimer.current);
     };
   }, []);

@@ -129,6 +129,17 @@ describe("file fields", () => {
     expect(await screen.findByText("run page")).toBeTruthy();
   });
 
+  it("removes the uploaded name and command on reset", async () => {
+    FakeXHR.reply = { status: 201, body: { path: "/srv/uploads/1/test.csv", name: "test.csv", size: 42 } };
+    const user = userEvent.setup();
+    const { container } = renderForm();
+    await user.upload(fileInput(container), new File(["data"], "test.csv"));
+    await screen.findByText("test.csv");
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.queryByText(/test\.csv/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Choose a file" })).toBeTruthy();
+  });
+
   it("says why an upload was refused", async () => {
     FakeXHR.reply = { status: 413, body: { detail: "The file is larger than the 200 MB limit" } };
     const user = userEvent.setup();

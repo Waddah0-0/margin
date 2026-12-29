@@ -35,7 +35,7 @@ export function Block({
         {label && (
           <Heading className={styles.label} data-tone={tone}>
             {label}
-            {count !== undefined && <span className={styles.count}>{count}</span>}
+            {count !== undefined && <span className={styles.count}> {count}</span>}
           </Heading>
         )}
         {note && <div className={styles.note}>{note}</div>}
@@ -63,7 +63,7 @@ export function ListHead({
       <div className="m-note">
         <h2 className={styles.label}>
           {label}
-          {count !== undefined && <span className={styles.count}>{count}</span>}
+          {count !== undefined && <span className={styles.count}> {count}</span>}
         </h2>
       </div>
       <div className={styles.headContent}>{children}</div>

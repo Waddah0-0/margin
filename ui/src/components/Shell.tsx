@@ -49,7 +49,11 @@ export function TopBar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { canGoBack, canGoForward } = useNavigationHistory();
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteRoute, setPaletteRoute] = useState<string>();
+  const paletteOpen = paletteRoute === location.key;
+  useEffect(() => {
+    if (!paletteOpen) setPaletteRoute(undefined);
+  }, [paletteOpen]);
 
   const goBack = useCallback(() => {
     if (canGoBack) navigate(-1);
@@ -64,11 +68,12 @@ export function TopBar() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPaletteOpen((open) => !open);
+        setPaletteRoute(paletteOpen ? undefined : location.key);
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key === ",") {
         e.preventDefault();
+        setPaletteRoute(undefined);
         navigate("/settings", { viewTransition: true });
         return;
       }
@@ -97,13 +102,15 @@ export function TopBar() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("mouseup", onMouseUp);
     };
-  }, [goBack, goForward, navigate]);
+  }, [goBack, goForward, navigate, paletteOpen, location.key]);
 
   const openSection = (section: Section) => (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     const target = sectionTarget(section);
+    if (location.pathname === target) return;
     if (target !== `/${section}`) {
       e.preventDefault();
-      if (location.pathname !== target) navigate(target, { viewTransition: true });
+      navigate(target, { viewTransition: true });
     }
   };
 
@@ -121,6 +128,10 @@ export function TopBar() {
     <>
       <header className={`m-grid ${styles.top}`}>
         <div className={`m-note ${styles.brandCell}`}>
+          <NavLink to="/" className={styles.brand} aria-label="margin, home" viewTransition>
+            <img alt="" src="/mark.svg" width="27" height="27" />
+            margin
+          </NavLink>
           <nav className={styles.history} aria-label="History">
             <button
               type="button"
@@ -143,12 +154,12 @@ export function TopBar() {
               <Icon name="forward" size={15} />
             </button>
           </nav>
-          <NavLink to="/" className={styles.brand} aria-label="margin, home" viewTransition>
-            margin
-          </NavLink>
         </div>
         <div className={styles.bar}>
           <nav className={styles.nav} aria-label="Main">
+            <NavLink to="/" className={styles.item} end viewTransition>
+              Home
+            </NavLink>
             <NavLink
               to="/agents"
               className={styles.item}
@@ -179,11 +190,12 @@ export function TopBar() {
             <button
               type="button"
               className={styles.quickBtn}
-              onClick={() => setPaletteOpen(true)}
+              onClick={() => setPaletteRoute(location.key)}
               title="Quick jump (Ctrl+K)"
               aria-label="Quick jump"
             >
-              <Icon name="search" size={14} />
+              <Icon name="search" size={16} />
+              <span className={styles.quickLabel}>Quick jump</span>
               <span className={styles.quickKey}>Ctrl K</span>
             </button>
             <UpdateButton />
@@ -194,13 +206,13 @@ export function TopBar() {
               </ExternalLink>
             )}
             <button type="button" className={styles.iconBtn} onClick={cycleTheme} title={THEME_LABEL[theme]}>
-              <Icon name={THEME_ICON[theme]} size={16} />
+              <Icon name={THEME_ICON[theme]} size={19} />
               <span className="visually-hidden">{THEME_LABEL[theme]}</span>
             </button>
           </div>
         </div>
       </header>
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onCycleTheme={cycleTheme} />
+      {paletteOpen && <CommandPalette onClose={() => setPaletteRoute(undefined)} onCycleTheme={cycleTheme} />}
     </>
   );
 }
@@ -213,6 +225,13 @@ export function Footer() {
   useEffect(() => {
     if (data?.desktop) setDesktopMode(true);
   }, [data?.desktop]);
+
+  const { error, reload } = health;
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(reload, 10000);
+    return () => clearTimeout(timer);
+  }, [error, reload]);
 
   const version = data?.version;
   return (

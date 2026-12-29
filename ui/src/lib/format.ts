@@ -16,9 +16,10 @@ export function duration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined) return "";
   if (seconds < 0.1) return "under 0.1 s";
   if (seconds < 10) return `${seconds.toFixed(1)} s`;
-  if (seconds < 60) return `${Math.round(seconds)} s`;
-  const m = Math.floor(seconds / 60);
-  const s = Math.round(seconds % 60);
+  const rounded = Math.round(seconds);
+  if (rounded < 60) return `${rounded} s`;
+  const m = Math.floor(rounded / 60);
+  const s = rounded % 60;
   return s ? `${m} min ${s} s` : `${m} min`;
 }
 
