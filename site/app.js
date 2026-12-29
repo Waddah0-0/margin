@@ -1,226 +1,269 @@
 (function () {
   "use strict";
 
-  /* ---- Theme Toggle (also syncs theme-aware screenshots) ------------------------------ */
   const root = document.documentElement;
-  const themeBtn = document.getElementById("theme-toggle");
-  let activeUiTab = "fine-print";
-  let onThemeChange = null;
+  const themeButton = document.querySelector("#theme-toggle");
+  const scheme = matchMedia("(prefers-color-scheme: dark)");
+  const compact = matchMedia("(max-width: 945px)");
+  const menu = document.querySelector("#menu");
+  const nav = document.querySelector("#navigation");
 
-  function currentTheme() {
-    return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  function setMenu(open) {
+    menu.setAttribute("aria-expanded", String(open));
   }
 
-  function setTheme(next) {
-    root.setAttribute("data-theme", next);
-    try {
-      localStorage.setItem("margin-site-theme", next);
-    } catch (e) {}
-    if (themeBtn) {
-      themeBtn.setAttribute(
-        "aria-label",
-        next === "dark" ? "Switch to light theme" : "Switch to dark theme"
-      );
-    }
-    if (onThemeChange) onThemeChange();
-  }
-
-  if (themeBtn) {
-    setTheme(root.getAttribute("data-theme") || "light");
-    themeBtn.addEventListener("click", function () {
-      setTheme(currentTheme() === "dark" ? "light" : "dark");
-    });
-  }
-
-  /* ---- Copy Buttons ------------------------------------------------------------------- */
-  const announcer = document.getElementById("copy-announcer");
-
-  async function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return;
-    }
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    document.body.removeChild(ta);
-  }
-
-  document.addEventListener("click", async function (event) {
-    const btn = event.target.closest("[data-copy]");
-    if (!btn) return;
-    const text = btn.getAttribute("data-copy");
-    if (!text) return;
-
-    try {
-      await copyText(text);
-      const original = btn.dataset.originalLabel || btn.textContent.trim();
-      btn.dataset.originalLabel = original;
-      btn.textContent = "Copied";
-      btn.setAttribute("data-copied", "true");
-      if (announcer) announcer.textContent = "Copied to clipboard";
-
-      clearTimeout(btn._copyTimer);
-      btn._copyTimer = setTimeout(function () {
-        btn.textContent = original;
-        btn.removeAttribute("data-copied");
-      }, 1600);
-    } catch (e) {
-      if (announcer) announcer.textContent = "Copy failed";
+  menu.addEventListener("click", () => {
+    const open = menu.getAttribute("aria-expanded") !== "true";
+    setMenu(open);
+    if (open) nav.querySelector("a").focus({ preventScroll: true });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+      setMenu(false);
+      menu.focus();
     }
   });
+  document.addEventListener("click", (event) => {
+    if (!menu.contains(event.target)) setMenu(false);
+  });
+  document.addEventListener("focusin", (event) => {
+    if (!nav.contains(event.target) && !menu.contains(event.target)) setMenu(false);
+  });
+  compact.addEventListener("change", () => setMenu(false));
 
-  /* ---- Product Demo Video Player + Chapter Sync --------------------------------------- */
-  const demoVideo = document.getElementById("demo-video");
-  const demoPlayBtn = document.getElementById("demo-play-toggle");
-  const demoPlayLabel = document.getElementById("demo-play-label");
-  const demoTimeEl = document.getElementById("demo-time");
-  const demoScrub = document.getElementById("demo-scrub");
-  const demoFill = document.getElementById("demo-progress-fill");
-  const chapterBtns = Array.from(document.querySelectorAll("[data-chapter]"));
-
-  const demoChapters = [
-    { start: 0, end: 6.78 },
-    { start: 6.78, end: 12.6 },
-    { start: 12.6, end: 22.08 },
-    { start: 22.08, end: 27.88 },
-  ];
-
-  function fmtTime(sec) {
-    const s = Math.max(0, Math.floor(sec || 0));
-    const m = Math.floor(s / 60);
-    const rem = s % 60;
-    return m + ":" + (rem < 10 ? "0" : "") + rem;
+  const navLinks = [...nav.querySelectorAll("a")];
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          for (const link of navLinks) {
+            if (link.hash === "#" + entry.target.id) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
+          }
+        }
+      },
+      { rootMargin: "-15% 0px -55%" }
+    );
+    for (const section of document.querySelectorAll("main > section")) observer.observe(section);
   }
 
-  if (demoVideo) {
-    const reducedMotion =
-      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let userPaused = reducedMotion;
-
-    function updatePlayLabel() {
-      const paused = demoVideo.paused;
-      if (demoPlayLabel) demoPlayLabel.textContent = paused ? "Play" : "Pause";
-      if (demoPlayBtn) {
-        demoPlayBtn.setAttribute("aria-label", paused ? "Play demo video" : "Pause demo video");
+  // The displayed text is the source of truth for every copy button.
+  const announcer = document.querySelector("#copy-announcer");
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const focused = document.activeElement;
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.style.cssText = "position:fixed;opacity:0;inset:0 auto auto 0";
+      (document.querySelector("dialog[open]") || document.body).append(field);
+      try {
+        field.select();
+        if (!document.execCommand("copy")) throw new Error("Copy failed");
+      } finally {
+        field.remove();
+        focused.focus({ preventScroll: true });
       }
     }
-
-    function syncProgress() {
-      const dur = demoVideo.duration || 27.88;
-      const t = demoVideo.currentTime || 0;
-      const pct = Math.min(100, Math.max(0, (t / dur) * 100));
-      if (demoFill) demoFill.style.width = pct.toFixed(2) + "%";
-      if (demoScrub) demoScrub.setAttribute("aria-valuenow", String(Math.round(pct)));
-      if (demoTimeEl) demoTimeEl.textContent = fmtTime(t) + " / " + fmtTime(dur);
-
-      let activeIdx = 0;
-      for (let i = 0; i < demoChapters.length; i++) {
-        if (t >= demoChapters[i].start - 0.1) activeIdx = i;
-      }
-      chapterBtns.forEach(function (btn, idx) {
-        btn.setAttribute("aria-selected", idx === activeIdx ? "true" : "false");
-      });
-    }
-
-    demoVideo.addEventListener("timeupdate", syncProgress);
-    demoVideo.addEventListener("loadedmetadata", syncProgress);
-    demoVideo.addEventListener("play", updatePlayLabel);
-    demoVideo.addEventListener("pause", updatePlayLabel);
-
-    if (demoPlayBtn) {
-      demoPlayBtn.addEventListener("click", function () {
-        if (demoVideo.paused) {
-          userPaused = false;
-          demoVideo.play().catch(function () {});
-        } else {
-          userPaused = true;
-          demoVideo.pause();
-        }
-      });
-    }
-
-    chapterBtns.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const start = parseFloat(btn.getAttribute("data-start") || "0");
-        demoVideo.currentTime = start;
-        userPaused = false;
-        demoVideo.play().catch(function () {});
-        syncProgress();
-      });
-    });
-
-    if (demoScrub) {
-      function seekFromClientX(clientX) {
-        const rect = demoScrub.getBoundingClientRect();
-        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-        demoVideo.currentTime = ratio * (demoVideo.duration || 27.88);
-        syncProgress();
-      }
-      demoScrub.addEventListener("click", function (e) {
-        seekFromClientX(e.clientX);
-      });
-      demoScrub.addEventListener("keydown", function (e) {
-        if (e.key === "ArrowRight") {
-          demoVideo.currentTime = Math.min(demoVideo.duration || 27.88, demoVideo.currentTime + 2);
-          syncProgress();
-        } else if (e.key === "ArrowLeft") {
-          demoVideo.currentTime = Math.max(0, demoVideo.currentTime - 2);
-          syncProgress();
-        }
-      });
-    }
-
-    if (!reducedMotion && "IntersectionObserver" in window) {
-      const obs = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting && !userPaused) {
-              demoVideo.play().catch(function () {});
-            } else if (!entry.isIntersecting && !demoVideo.paused) {
-              demoVideo.pause();
-            }
-          });
-        },
-        { threshold: 0.25 }
-      );
-      obs.observe(demoVideo);
-    }
-
-    updatePlayLabel();
-    syncProgress();
   }
 
-  /* ---- Workbench Tabs (all 5 real agents) --------------------------------------------- */
-  const wbCommands = {
-    "fine-print": "margin run fine-print sample_freelance_contract.txt",
-    storyteller: "margin run data-storyteller sales.csv --set stop_after=story",
-    "secret-leaks": "margin run secret-leaks .",
-    "commit-graph": "margin run commit-graph https://github.com/Waddah0-0/margin",
-    detector: "margin run ai-code-detector https://github.com/psf/requests",
-  };
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest(".copy-link");
+    if (!button) return;
+    const source = document.querySelector(button.dataset.source);
+    const text = source.textContent;
+    let ok = true;
+    try {
+      await copyText(text);
+    } catch {
+      ok = false;
+    }
+    if (source.textContent !== text) return;
+    clearTimeout(button.copyTimer);
+    button.dataset.copied = String(ok);
+    button.textContent = ok ? "Copied" : "Copy failed";
+    announcer.textContent = ok
+      ? "Copied to clipboard"
+      : "Copy failed. Select the text to copy it manually.";
+    button.copyTimer = setTimeout(() => resetCopy(button), 1800);
+  });
 
-  const wbTabs = document.querySelectorAll("[data-wb-tab]");
-  const wbCmdText = document.getElementById("wb-cmd-text");
+  function resetCopy(button) {
+    clearTimeout(button.copyTimer);
+    button.textContent = "Copy";
+    delete button.dataset.copied;
+    announcer.textContent = "";
+  }
 
-  wbTabs.forEach(function (tab) {
-    tab.addEventListener("click", function () {
-      const target = tab.getAttribute("data-wb-tab");
-      wbTabs.forEach(function (t) {
-        const active = t === tab;
-        t.setAttribute("aria-selected", active ? "true" : "false");
-        const panelId = t.getAttribute("aria-controls");
-        const panel = panelId ? document.getElementById(panelId) : null;
-        if (panel) panel.hidden = !active;
-      });
-      if (wbCmdText && wbCommands[target]) {
-        wbCmdText.textContent = wbCommands[target];
-      }
+  // Native dialogs manage focus trapping, Escape and return focus.
+  for (const dialog of document.querySelectorAll("dialog")) {
+    dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (
+        event.clientX < box.left ||
+        event.clientX > box.right ||
+        event.clientY < box.top ||
+        event.clientY > box.bottom
+      )
+        dialog.close();
     });
+  }
+
+  const demo = document.querySelector("#demo");
+  const video = demo.querySelector("video");
+  const chapters = [...demo.querySelectorAll("[data-start]")];
+  // Some static servers send the whole MP4 without supporting byte ranges.
+  // A local object URL lets the native controls and chapter links seek on them.
+  let pendingChapter;
+  let localVideo = false;
+  const demoError = document.querySelector("#demo-error");
+  video.addEventListener("error", () => {
+    demoError.hidden = false;
+  });
+  video.addEventListener("canplay", async () => {
+    const ranges = video.seekable;
+    if ((!ranges.length || !ranges.end(0)) && !localVideo && location.protocol !== "file:") {
+      localVideo = true;
+      try {
+        const response = await fetch(video.src);
+        if (!response.ok) throw new Error("Video unavailable");
+        const blob = await response.blob();
+        const playing = !video.paused && demo.open;
+        pendingChapter ??= video.currentTime;
+        video.src = URL.createObjectURL(blob);
+        video.load();
+        if (playing) playTour();
+      } catch {
+        // The original stream can still play from the beginning.
+        demoError.hidden = false;
+      }
+    } else if (pendingChapter !== undefined && ranges.length && ranges.end(0)) {
+      video.currentTime = pendingChapter;
+      pendingChapter = undefined;
+    }
+  });
+  function playTour() {
+    if (!demo.open) demo.showModal();
+    video.play().catch(() => {
+      // Native controls remain available if the browser blocks playback.
+    });
+  }
+  for (const trigger of document.querySelectorAll("[data-demo]")) {
+    trigger.addEventListener("click", (event) => {
+      event.preventDefault();
+      playTour();
+    });
+  }
+  demo.addEventListener("close", () => video.pause());
+  for (const chapter of chapters) {
+    chapter.addEventListener("click", () => {
+      const start = Number(chapter.dataset.start);
+      if (video.seekable.length && video.seekable.end(0) >= start) video.currentTime = start;
+      else pendingChapter = start;
+      playTour();
+    });
+  }
+  video.addEventListener("timeupdate", () => {
+    const current = chapters.filter((button) => video.currentTime >= Number(button.dataset.start)).pop();
+    for (const button of chapters) {
+      if (button === current) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    }
+  });
+  if (location.hash === "#demo") {
+    demo.showModal();
+    video.preload = "metadata";
+  }
+
+  // Share roving focus and selection between examples, screenshots and install modes.
+  function bindTabs(list, render = () => {}, sharedPanel) {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const picker = document.createElement("div");
+    picker.className = "picker";
+    const choices = document.createElement("select");
+    const label = list.getAttribute("aria-label");
+    choices.setAttribute("aria-label", label);
+    for (const tab of tabs) {
+      const name = tab.querySelector(".run-item-name") || tab;
+      choices.add(new Option(name.textContent.trim()));
+    }
+    picker.append(choices);
+    for (const delta of [-1, 1]) {
+      const step = document.createElement("button");
+      step.className = "square";
+      step.textContent = delta < 0 ? "←" : "→";
+      step.setAttribute("aria-label", (delta < 0 ? "Previous" : "Next") + " option");
+      step.addEventListener("click", () => {
+        select(tabs[(choices.selectedIndex + delta + tabs.length) % tabs.length]);
+      });
+      picker.append(step);
+    }
+    choices.addEventListener("change", () => select(tabs[choices.selectedIndex]));
+    list.before(picker);
+
+    function select(tab) {
+      choices.selectedIndex = tabs.indexOf(tab);
+      for (const item of tabs) {
+        const active = item === tab;
+        item.tabIndex = active ? 0 : -1;
+        item.setAttribute("aria-selected", String(active));
+        if (!sharedPanel) document.getElementById(item.getAttribute("aria-controls")).hidden = !active;
+      }
+      if (sharedPanel) sharedPanel.setAttribute("aria-labelledby", tab.id);
+      if (list.scrollWidth > list.clientWidth) {
+        list.scrollLeft +=
+          tab.getBoundingClientRect().left -
+          list.getBoundingClientRect().left -
+          (list.clientWidth - tab.offsetWidth) / 2;
+      }
+      render(tab);
+    }
+    tabs.forEach((tab, index) => {
+      if (sharedPanel) {
+        tab.id = sharedPanel.id + "-tab-" + index;
+        tab.setAttribute("aria-controls", sharedPanel.id);
+      }
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (event) => {
+        const vertical = list.getAttribute("aria-orientation") === "vertical";
+        const prev = vertical ? "ArrowUp" : "ArrowLeft";
+        const next = vertical ? "ArrowDown" : "ArrowRight";
+        const positions = { Home: 0, End: tabs.length - 1, [prev]: index - 1, [next]: index + 1 };
+        if (!Object.hasOwn(positions, event.key)) return;
+        event.preventDefault();
+        const target = tabs[(positions[event.key] + tabs.length) % tabs.length];
+        target.focus({ preventScroll: true });
+        select(target);
+      });
+    });
+    select(tabs[0]);
+  }
+
+  bindTabs(document.querySelector("#workbench .tabs"));
+  for (const link of document.querySelectorAll("[data-example]")) {
+    link.addEventListener("click", () => {
+      const tab = document.querySelector('[data-wb-tab="' + link.dataset.example + '"]');
+      tab.click();
+      const target = compact.matches ? document.querySelector("#workbench select") : tab;
+      target.focus({ preventScroll: true });
+    });
+  }
+
+  // On narrow screens the note would otherwise appear several viewports below its source.
+  const note = document.querySelector("#note");
+  document.querySelector("#workbench").addEventListener("click", (event) => {
+    const trigger = event.target.closest(".fact, .cg-row, .sl-row");
+    if (!trigger || !compact.matches) return;
+    const panel = trigger.closest(".wb-split");
+    const aside = panel.querySelector(".wb-margin");
+    note.append(aside);
+    note.showModal();
+    note.scrollTop = 0;
+    note.addEventListener("close", () => panel.append(aside), { once: true });
   });
 
   /* ---- Fine Print: Interactive Contract Margin Notes ---------------------------------- */
@@ -229,12 +272,12 @@
       tag: "High risk · Open-ended scope",
       tone: "red",
       loc: "C004 · ¶4",
-      title: "Open-ended scope or unlimited revisions",
+      title: "Unlimited revisions",
       explain:
-        "Ties acceptance and revisions to subjective satisfaction and requires extra work without additional pay.",
-      why: "Unlimited revisions or subjective rejection criteria can turn a fixed-price project into unpaid work.",
+        "The client decides when the work is finished. The contract sets no limit on the number of changes they can request.",
+      why: "Each extra round of edits costs you time, but the fee stays the same.",
       askLabel: "Ask before signing",
-      ask: "Can we include 2 rounds of revisions against written specifications, with extra changes billed at an agreed hourly rate?",
+      ask: "Can we include two rounds of revisions in the fee and agree on an hourly rate for extra changes?",
     },
     renewal: {
       tag: "High risk · Auto-renews",
@@ -265,9 +308,9 @@
       title: "Standard NDA exceptions included",
       explain:
         "Excludes public information, prior knowledge, and independently developed work from confidentiality restrictions.",
-      why: "Good baseline protection — you are not held liable for information that becomes public through no fault of yours.",
+      why: "The clause distinguishes confidential material from information you already had or developed yourself.",
       askLabel: "Status",
-      ask: "Standard protection verified verbatim in clause C012. No edit needed.",
+      ask: "See the exceptions in clause C012.",
     },
   };
 
@@ -298,7 +341,7 @@
     fpEls.askLabel.textContent = item.askLabel;
     fpEls.ask.textContent = item.ask;
     if (fpEls.askCopy) {
-      fpEls.askCopy.setAttribute("data-copy", item.ask);
+      resetCopy(fpEls.askCopy);
       fpEls.askCopy.hidden = item.tone === "blue";
     }
   }
@@ -362,9 +405,7 @@
 
     [0, 2500, 5000, 7500, 10000].forEach(function (val) {
       const y = yFor(val);
-      chartSvg.appendChild(
-        el("line", { x1: padL, x2: w - padR, y1: y, y2: y, class: "chart-grid" })
-      );
+      chartSvg.appendChild(el("line", { x1: padL, x2: w - padR, y1: y, y2: y, class: "chart-grid" }));
       const lbl = el("text", {
         x: padL - 10,
         y: y + 4,
@@ -426,14 +467,21 @@
     chartSvg.appendChild(crosshair);
     chartSvg.appendChild(dot);
 
+    let active = lastIdx;
     function setActive(index) {
       const i = Math.max(0, Math.min(series.length - 1, index));
+      active = i;
+      chartSvg.setAttribute("aria-valuenow", String(i + 1));
+      chartSvg.setAttribute(
+        "aria-valuetext",
+        series[i][0] + ", $" + series[i][1].toLocaleString("en-US")
+      );
       const p = pts[i];
       crosshair.setAttribute("x1", p[0].toFixed(1));
       crosshair.setAttribute("x2", p[0].toFixed(1));
       dot.setAttribute("cx", p[0].toFixed(1));
       dot.setAttribute("cy", p[1].toFixed(1));
-      if (chartValueEl) chartValueEl.textContent = "$" + series[i][1].toLocaleString();
+      if (chartValueEl) chartValueEl.textContent = "$" + series[i][1].toLocaleString("en-US");
       if (chartMonthEl) chartMonthEl.textContent = series[i][0];
     }
 
@@ -444,15 +492,29 @@
       return Math.round(ratio * (series.length - 1));
     }
 
-    chartSvg.addEventListener("pointerdown", function (e) {
-      setActive(indexFromClientX(e.clientX));
+    chartSvg.addEventListener("pointerdown", (event) => {
+      chartSvg.setPointerCapture(event.pointerId);
+      setActive(indexFromClientX(event.clientX));
     });
-    chartSvg.addEventListener("pointermove", function (e) {
-      setActive(indexFromClientX(e.clientX));
+    chartSvg.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "mouse" || chartSvg.hasPointerCapture(event.pointerId)) {
+        setActive(indexFromClientX(event.clientX));
+      }
     });
-    chartSvg.addEventListener("click", function (e) {
-      setActive(indexFromClientX(e.clientX));
+    chartSvg.addEventListener("keydown", (event) => {
+      const targets = {
+        ArrowLeft: active - 1,
+        ArrowRight: active + 1,
+        ArrowDown: active - 1,
+        ArrowUp: active + 1,
+        Home: 0,
+        End: lastIdx,
+      };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      setActive(targets[event.key]);
     });
+    setActive(lastIdx);
   }
 
   buildChart();
@@ -460,22 +522,22 @@
   const facts = {
     growth: {
       value: "63.4%",
-      status: "Verified · Dual compute",
+      status: "Verified two ways",
       tone: "blue",
-      desc: "Relative revenue change between 2025-01..2025-06 and 2026-01..2026-06.",
+      desc: "Revenue growth from the first half of 2025 to the first half of 2026.",
       aLabel: "pandas",
       aVal: "0.634344",
       aCode: "(h2.sum() - h1.sum()) / h1.sum()",
       bLabel: "DuckDB SQL",
       bVal: "0.634344",
       bCode:
-        "SELECT\n  (SUM(rev) FILTER (WHERE ym >= '2026-01')\n - SUM(rev) FILTER (WHERE ym <= '2025-06'))\n / SUM(rev) FILTER (WHERE ym <= '2025-06')\nFROM cleaned_sales;",
+        "SELECT\n  (SUM(revenue) FILTER (WHERE ym >= '2026-01')\n - SUM(revenue) FILTER (WHERE ym <= '2025-06'))\n / SUM(revenue) FILTER (WHERE ym <= '2025-06')\nFROM cleaned_sales;",
       source: "period_growth_pct",
       match: "Exact agreement (Δ = 0.0000)",
     },
     first_half: {
       value: "$29,938",
-      status: "Verified · Dual compute",
+      status: "Verified two ways",
       tone: "blue",
       desc: "Total revenue across the first six months (2025-01 through 2025-06, 198 rows).",
       aLabel: "pandas",
@@ -483,14 +545,13 @@
       aCode: "df.loc[df['ym'].between('2025-01', '2025-06'), 'revenue'].sum()",
       bLabel: "DuckDB SQL",
       bVal: "29938.00",
-      bCode:
-        "SELECT SUM(revenue)\nFROM cleaned_sales\nWHERE ym BETWEEN '2025-01' AND '2025-06';",
+      bCode: "SELECT SUM(revenue)\nFROM cleaned_sales\nWHERE ym BETWEEN '2025-01' AND '2025-06';",
       source: "h1_2025_revenue",
       match: "Exact agreement (Δ = 0.00)",
     },
     second_half: {
       value: "$48,929",
-      status: "Verified · Dual compute",
+      status: "Verified two ways",
       tone: "blue",
       desc: "Total revenue across the comparable 2026 window (2026-01 through 2026-06, 204 rows).",
       aLabel: "pandas",
@@ -498,14 +559,13 @@
       aCode: "df.loc[df['ym'].between('2026-01', '2026-06'), 'revenue'].sum()",
       bLabel: "DuckDB SQL",
       bVal: "48929.00",
-      bCode:
-        "SELECT SUM(revenue)\nFROM cleaned_sales\nWHERE ym BETWEEN '2026-01' AND '2026-06';",
+      bCode: "SELECT SUM(revenue)\nFROM cleaned_sales\nWHERE ym BETWEEN '2026-01' AND '2026-06';",
       source: "h1_2026_revenue",
       match: "Exact agreement (Δ = 0.00)",
     },
     total: {
       value: "$115,286",
-      status: "Verified · Dual compute",
+      status: "Verified two ways",
       tone: "blue",
       desc: "Sum of all cleaned non-null revenue cells across 18 months (599 valid rows, 1 empty).",
       aLabel: "pandas",
@@ -518,15 +578,15 @@
       match: "Exact agreement (Δ = 0.00)",
     },
     r2: {
-      value: "81.7%",
-      status: "Verified · Dual compute",
+      value: "83.0%",
+      status: "Verified two ways",
       tone: "blue",
       desc: "Coefficient of determination (R²) for the monthly linear revenue trend over 18 months.",
       aLabel: "scipy / pandas",
-      aVal: "0.8174",
+      aVal: "0.8296",
       aCode: "linregress(month_idx, monthly_rev).rvalue ** 2",
       bLabel: "DuckDB SQL",
-      bVal: "0.8174",
+      bVal: "0.8296",
       bCode: "SELECT REGR_R2(monthly_rev, month_idx)\nFROM monthly_totals;",
       source: "trend_r_squared",
       match: "Exact agreement (Δ = 0.0000)",
@@ -615,7 +675,8 @@
       entropy: "H = 3.94",
       source: "workspace",
       loc: "src/config.py:2 · commit 98c7f07c94 (present in HEAD)",
-      advice: "Rotate the database credentials immediately and inject the connection string via env vars.",
+      advice:
+        "Rotate the database credentials immediately and inject the connection string via env vars.",
     },
     {
       rule: "npm Access Token",
@@ -684,8 +745,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sl-row";
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", idx === 0 ? "true" : "false");
+      btn.setAttribute("aria-pressed", idx === 0 ? "true" : "false");
 
       const sev = document.createElement("span");
       sev.className = "sl-sev";
@@ -718,7 +778,7 @@
 
       btn.addEventListener("click", function () {
         secretListEl.querySelectorAll(".sl-row").forEach(function (r) {
-          r.setAttribute("aria-selected", r === btn ? "true" : "false");
+          r.setAttribute("aria-pressed", r === btn ? "true" : "false");
         });
         selectSecret(item);
       });
@@ -733,7 +793,7 @@
     tab.addEventListener("click", function () {
       const filter = tab.getAttribute("data-sl-filter");
       slFilterTabs.forEach(function (t) {
-        t.setAttribute("aria-selected", t === tab ? "true" : "false");
+        t.setAttribute("aria-pressed", t === tab ? "true" : "false");
       });
       renderSecrets(filter);
     });
@@ -755,7 +815,14 @@
     const w = 640;
     const baseY = 36;
     svg.appendChild(
-      el("line", { x1: 0, x2: w, y1: baseY, y2: baseY, stroke: "var(--hairline-strong)", "stroke-width": 1.2 })
+      el("line", {
+        x1: 0,
+        x2: w,
+        y1: baseY,
+        y2: baseY,
+        stroke: "var(--hairline-strong)",
+        "stroke-width": 1.2,
+      })
     );
 
     for (let i = 0; i <= 50; i++) {
@@ -793,11 +860,31 @@
       reason:
         "The model only cites line numbers. margin copies every quoted line verbatim from disk so evidence cannot be invented.",
       rows: [
-        { ln: 41, note: "src/router.py", tone: "red", src: "def resolve_route(path: str, method: str) -> Route:" },
-        { ln: 42, note: "boilerplate doc", tone: "red", src: '    """Resolve a route given a path and HTTP method."""' },
-        { ln: 112, note: "src/parser.py", tone: "blue", src: "# RFC 2616 fold: older proxies split header values with CRLF + SP" },
+        {
+          ln: 41,
+          note: "src/router.py",
+          tone: "red",
+          src: "def resolve_route(path: str, method: str) -> Route:",
+        },
+        {
+          ln: 42,
+          note: "boilerplate doc",
+          tone: "red",
+          src: '    """Resolve a route given a path and HTTP method."""',
+        },
+        {
+          ln: 112,
+          note: "src/parser.py",
+          tone: "blue",
+          src: "# RFC 2616 fold: older proxies split header values with CRLF + SP",
+        },
         { ln: 114, note: "terse idiom", tone: "blue", src: "    k, v = headers[-1]" },
-        { ln: 1, note: "metadata only", tone: "", src: "CLAUDE.md · reported separately, excluded from score" },
+        {
+          ln: 1,
+          note: "metadata only",
+          tone: "",
+          src: "CLAUDE.md · reported separately, excluded from score",
+        },
       ],
     },
     router: {
@@ -814,13 +901,28 @@
       reason:
         "Restates parameter names verbatim in prose docstrings and wraps single dictionary lookups in identical try/except blocks.",
       rows: [
-        { ln: 41, note: "boilerplate doc", tone: "red", src: "def resolve_route(path: str, method: str) -> Route:" },
-        { ln: 42, note: "restates sig", tone: "red", src: '    """Resolve a route given a path and HTTP method."""' },
+        {
+          ln: 41,
+          note: "boilerplate doc",
+          tone: "red",
+          src: "def resolve_route(path: str, method: str) -> Route:",
+        },
+        {
+          ln: 42,
+          note: "restates sig",
+          tone: "red",
+          src: '    """Resolve a route given a path and HTTP method."""',
+        },
         { ln: 43, note: "", tone: "", src: "    normalized = path.rstrip('/') or '/'" },
         { ln: 44, note: "uniform wrap", tone: "red", src: "    try:" },
         { ln: 45, note: "", tone: "", src: "        return TABLE[(method, normalized)]" },
         { ln: 46, note: "", tone: "", src: "    except KeyError as exc:" },
-        { ln: 47, note: "", tone: "", src: '        raise RouteNotFoundError(f"No route for {method} {path}") from exc' },
+        {
+          ln: 47,
+          note: "",
+          tone: "",
+          src: '        raise RouteNotFoundError(f"No route for {method} {path}") from exc',
+        },
       ],
     },
     parser: {
@@ -837,7 +939,12 @@
       reason:
         "Terse domain-specific edge case referencing RFC 2616 header folding with compact stateful mutation.",
       rows: [
-        { ln: 112, note: "domain quirk", tone: "blue", src: "# RFC 2616 fold: older proxies split header values with CRLF + SP" },
+        {
+          ln: 112,
+          note: "domain quirk",
+          tone: "blue",
+          src: "# RFC 2616 fold: older proxies split header values with CRLF + SP",
+        },
         { ln: 113, note: "", tone: "", src: "if raw.startswith((b' ', b'\\t')) and headers:" },
         { ln: 114, note: "terse idiom", tone: "blue", src: "    k, v = headers[-1]" },
         { ln: 115, note: "", tone: "", src: "    headers[-1] = (k, v + b' ' + raw.strip())" },
@@ -855,12 +962,21 @@
       weight: "0.00 (excluded)",
       title: "CLAUDE.md",
       desc: "Tool config files and co-author trailers prove a tool was present, not how much code it wrote — so they never inflate the estimate.",
-      reason:
-        "Detected CLAUDE.md at repository root and 2 commits carrying a Claude co-author trailer.",
+      reason: "Detected CLAUDE.md at repository root and 2 commits carrying a Claude co-author trailer.",
       rows: [
-        { ln: 1, note: "metadata file", tone: "blue", src: "CLAUDE.md  (configuration / instructions file for Claude Code)" },
+        {
+          ln: 1,
+          note: "metadata file",
+          tone: "blue",
+          src: "CLAUDE.md  (configuration / instructions file for Claude Code)",
+        },
         { ln: 2, note: "commit trailer", tone: "blue", src: "bff4096a83  Co-Authored-By: Claude" },
-        { ln: 3, note: "policy", tone: "", src: "Status: surfaced in report, score weight fixed at 0.00" },
+        {
+          ln: 3,
+          note: "policy",
+          tone: "",
+          src: "Status: surfaced in report, score weight fixed at 0.00",
+        },
       ],
     },
   };
@@ -884,7 +1000,7 @@
     if (!item || !detCodeEl) return;
 
     detTabs.forEach(function (t) {
-      t.setAttribute("aria-selected", t.getAttribute("data-det-file") === key ? "true" : "false");
+      t.setAttribute("aria-pressed", t.getAttribute("data-det-file") === key ? "true" : "false");
     });
 
     detEls.score.textContent = item.scoreText;
@@ -1081,8 +1197,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "cg-row";
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", idx === 0 ? "true" : "false");
+      btn.setAttribute("aria-pressed", idx === 0 ? "true" : "false");
       if (c.flagged) btn.setAttribute("data-flagged", "true");
 
       btn.innerHTML =
@@ -1098,7 +1213,7 @@
 
       btn.addEventListener("click", function () {
         commitListEl.querySelectorAll(".cg-row").forEach(function (r) {
-          r.setAttribute("aria-selected", r === btn ? "true" : "false");
+          r.setAttribute("aria-pressed", r === btn ? "true" : "false");
         });
         selectCommit(c);
       });
@@ -1113,7 +1228,7 @@
     tab.addEventListener("click", function () {
       const filter = tab.getAttribute("data-cg-filter");
       cgFilterTabs.forEach(function (t) {
-        t.setAttribute("aria-selected", t === tab ? "true" : "false");
+        t.setAttribute("aria-pressed", t === tab ? "true" : "false");
       });
       renderCommits(filter);
     });
@@ -1121,194 +1236,152 @@
 
   renderCommits("all");
 
-  /* ---- Live App Views (Theme-aware v0.1.7 light + #000000 dark screenshots) ----------- */
-  const uiScreens = {
-    "fine-print": {
-      url: "http://127.0.0.1:8000/runs/fine-print",
-      stem: "ui-fine-print",
-      alt: "Fine Print view in margin showing extracted terms and highlighted contract clauses beside margin notes.",
-      caption:
-        "Every risky clause is underlined verbatim in the document beside its plain-English margin note and copyable pre-signing question.",
-    },
-    storyteller: {
-      url: "http://127.0.0.1:8000/runs/data-storyteller",
-      stem: "ui-storyteller",
-      alt: "Data Storyteller view in margin showing underlined verified numbers, monthly revenue chart, and Excel/HTML/Power BI exports.",
-      caption:
-        "Every underlined number opens its pandas + DuckDB SQL receipt, alongside clean Excel, HTML, Power BI (.pbip), and Data Chat.",
-    },
-    "commit-graph": {
-      url: "http://127.0.0.1:8000/runs/commit-graph",
-      stem: "ui-commit-graph",
-      alt: "Commit Graph interactive 3D commit tree in margin with replay slider and file network view.",
-      caption:
-        "Switch between the 2D ink-lane tree, interactive Three.js 3D Commit tree, and 3D File coupling network with live replay.",
-    },
-    secrets: {
-      url: "http://127.0.0.1:8000/runs/secret-leaks",
-      stem: "ui-secrets",
-      alt: "Secret Leaks triage view in margin showing redacted previews, Active in HEAD vs History only filters, and SARIF/CSV/HTML exports.",
-      caption:
-        "Triage Active-in-HEAD vs git-history secrets with always-redacted previews, remediation steps, one-click allowlist re-run, and SARIF exports.",
-    },
-    detector: {
-      url: "http://127.0.0.1:8000/runs/ai-code-detector",
-      stem: "ui-detector",
-      alt: "AI Code Detector view in margin with ticked 0 to 1 ruler, confidence readout, and folder rollups.",
-      caption:
-        "Range estimate on a ticked 0-to-1 ruler, confidence reasons, folder rollups, and verbatim quoted evidence kept separate from metadata.",
-    },
-    home: {
-      url: "http://127.0.0.1:8000/",
-      stem: "ui-home",
-      alt: "margin home screen with one inline run bar, Ctrl+K command palette, and the ruled list of installed agents.",
-      caption:
-        "One inline run bar for whichever agents are installed, Ctrl+K command palette, persistent run history, and native Windows file pickers.",
-    },
+  const screens = {
+    "fine-print": [
+      "fine-print",
+      "Read a flagged clause alongside its explanation and a question to ask before signing.",
+    ],
+    storyteller: [
+      "storyteller",
+      "Check the two calculations behind each underlined number, then export the report.",
+    ],
+    "commit-graph": [
+      "commit-graph",
+      "Follow a branch through the 3D commit tree or replay the history of a repository.",
+    ],
+    secrets: [
+      "secrets",
+      "Compare redacted matches in the current files with secrets that only appear in older commits.",
+    ],
+    detector: ["detector", "Inspect the lines and patterns behind an estimate of AI assistance."],
+    home: ["home", "Choose an installed agent on the home screen or jump to a recent run."],
   };
+  const viewer = document.querySelector("#viewer");
+  const fullImage = viewer.querySelector("img");
+  const thumbnail = document.querySelector("#ui-screenshot");
+  const views = [...document.querySelectorAll("[data-ui-tab]")];
+  let activeView = views[0];
 
-  const uiTabs = document.querySelectorAll("[data-ui-tab]");
-  const uiUrl = document.getElementById("ui-url");
-  const uiImg = document.getElementById("ui-screenshot");
-  const uiCap = document.getElementById("ui-caption");
-
-  function syncUiScreenshot() {
-    const item = uiScreens[activeUiTab];
-    if (!item || !uiImg) return;
-    const theme = currentTheme();
-    uiImg.src = "./images/" + item.stem + "-" + theme + ".webp";
-    uiImg.alt = item.alt;
-    if (uiUrl) uiUrl.textContent = item.url;
-    if (uiCap) uiCap.textContent = item.caption;
+  function renderView(tab) {
+    activeView = tab;
+    const [stem, caption] = screens[tab.dataset.uiTab];
+    const src = "./images/ui-" + stem + "-" + root.dataset.theme + ".webp";
+    thumbnail.src = src;
+    thumbnail.alt = tab.textContent + " in margin. " + caption;
+    document.querySelector("#ui-caption").textContent = caption;
+    if (viewer.open) {
+      fullImage.src = src;
+      fullImage.alt = thumbnail.alt;
+      document.querySelector("#view-name").textContent = tab.textContent;
+      viewer.querySelector(".pan").scrollTo(0, 0);
+    }
   }
-
-  uiTabs.forEach(function (tab) {
-    tab.addEventListener("click", function () {
-      const key = tab.getAttribute("data-ui-tab");
-      if (!uiScreens[key]) return;
-      activeUiTab = key;
-      uiTabs.forEach(function (t) {
-        t.setAttribute("aria-selected", t === tab ? "true" : "false");
-      });
-      syncUiScreenshot();
+  bindTabs(document.querySelector("#interface .tabs"), renderView, document.querySelector("#preview"));
+  for (const button of document.querySelectorAll(".enlarge, #zoom")) {
+    button.addEventListener("click", () => {
+      viewer.showModal();
+      renderView(activeView);
     });
+  }
+  function stepView(delta) {
+    const index = (views.indexOf(activeView) + delta + views.length) % views.length;
+    views[index].click();
+  }
+  for (const step of viewer.querySelectorAll("[data-step]")) {
+    step.addEventListener("click", () => stepView(Number(step.dataset.step)));
+  }
+  viewer.addEventListener("keydown", (event) => {
+    if (event.target.closest(".pan")) return;
+    if (event.key === "ArrowLeft") stepView(-1);
+    if (event.key === "ArrowRight") stepView(1);
   });
 
-  onThemeChange = syncUiScreenshot;
-  syncUiScreenshot();
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    const next = theme === "light" ? "dark" : "light";
+    themeButton.setAttribute("aria-label", "Switch to " + next + " theme");
+    renderView(activeView);
+  }
+  setTheme(root.dataset.theme);
+  themeButton.addEventListener("click", () => {
+    setTheme(root.dataset.theme === "light" ? "dark" : "light");
+    try {
+      localStorage.setItem("margin-site-theme", root.dataset.theme);
+    } catch {}
+  });
+  scheme.addEventListener("change", (event) => {
+    try {
+      if (localStorage.getItem("margin-site-theme")) return;
+    } catch {}
+    setTheme(event.matches ? "dark" : "light");
+  });
 
-  /* ---- Ways to Run Rail (Windows desktop first) --------------------------------------- */
   const runModes = {
-    windows: {
-      filename: "windows desktop app",
-      raw: "https://github.com/Waddah0-0/margin/releases/latest",
-      html:
-        '<span class="c-cm"># Download the latest Windows installer from GitHub Releases</span>\n' +
-        '<span class="c-cm"># Bundles Python, the web UI, and all five agents</span>\n' +
-        '<span class="c-cm"># in a native Edge WebView2 window with auto-updates.</span>\n\n' +
-        '<span class="c-cm"># Or build the standalone installer locally from source:</span>\n' +
-        "uv run python desktop/build_windows.py",
-      note: "No Python install needed. Includes native file/folder pickers, persistent SQLite run history, Ctrl+K palette, and one-click updates.",
-    },
     cli: {
-      filename: "terminal",
-      raw:
-        "pip install margin-cli margin-fine-print margin-data-storyteller margin-secret-leaks\n" +
-        "margin list\n" +
-        "margin run fine-print lease.pdf\n" +
-        "margin run data-storyteller sales.csv --format json --out report.json",
-      html:
-        '<span class="c-cm"># Install the CLI and any agents you want</span>\n' +
-        "pip install margin-cli margin-fine-print margin-data-storyteller margin-secret-leaks\n\n" +
-        '<span class="c-cm"># Review a contract or analyse a table</span>\n' +
-        "margin list\n" +
-        "margin run fine-print lease.pdf\n" +
-        "margin run data-storyteller sales.csv \\\n" +
-        "  --format json --out report.json",
-      note: "Reports write to stdout and logs write to stderr, so CLI output is always safe to pipe into jq or scripts.",
+      filename: "Terminal",
+      code: `pip install margin-cli margin-fine-print margin-data-storyteller
+margin list
+margin run fine-print lease.pdf
+margin run data-storyteller sales.csv --format json --out report.json`,
+      note: "Replace lease.pdf and sales.csv with your own file paths. Reports go to stdout and logs go to stderr.",
     },
     web: {
-      filename: "local web server",
-      raw: "pip install margin-api margin-fine-print\nmargin-api",
-      html:
-        '<span class="c-cm"># Start the bundled web UI and HTTP API</span>\n' +
-        "pip install margin-api margin-fine-print\n" +
-        "margin-api\n\n" +
-        '<span class="c-cm"># Open http://127.0.0.1:8000 (OpenAPI at /docs)</span>',
-      note: "Gives you an auto-generated form for every installed agent, live progress, interactive questions, and downloadable results.",
+      filename: "Local web server",
+      code: `pip install margin-api margin-fine-print
+margin-api`,
+      note: "Open http://127.0.0.1:8000 for the app or http://127.0.0.1:8000/docs for the API.",
     },
     docker: {
-      filename: "docker compose",
-      raw: "git clone https://github.com/Waddah0-0/margin.git\ncd margin\ndocker compose up",
-      html:
-        '<span class="c-cm"># Run the API and UI with local Ollama</span>\n' +
-        "git clone https://github.com/Waddah0-0/margin.git\n" +
-        "cd margin\n" +
-        "docker compose up\n\n" +
-        '<span class="c-cm"># Open http://localhost:8000</span>',
-      note: "Listens only on localhost, runs non-root, and mounts your workspace read-only at /workspace.",
+      filename: "Docker Compose",
+      code: `git clone https://github.com/Waddah0-0/margin.git
+cd margin
+docker compose up`,
+      note: "Open http://localhost:8000. The project folder is mounted read-only at /workspace.",
     },
     python: {
       filename: "example.py",
-      raw:
-        'import asyncio\nfrom margin_core import run_agent\n\nasync def main() -> None:\n    result = await run_agent("fine-print", {"document": "lease.pdf", "assume_defaults": True})\n    print(result.summary)\n\nasyncio.run(main())',
-      html:
-        '<span class="c-kw">import</span> asyncio\n' +
-        '<span class="c-kw">from</span> margin_core <span class="c-kw">import</span> run_agent\n\n' +
-        '<span class="c-kw">async def</span> main() -&gt; <span class="c-kw">None</span>:\n' +
-        '    result = <span class="c-kw">await</span> run_agent(<span class="c-str">"fine-print"</span>, {<span class="c-str">"document"</span>: <span class="c-str">"lease.pdf"</span>, <span class="c-str">"assume_defaults"</span>: <span class="c-kw">True</span>})\n' +
-        "    print(result.summary)\n\n" +
-        "asyncio.run(main())",
-      note: "Use the same typed Pydantic inputs, findings, and evidence objects directly inside your own Python code.",
+      code: `import asyncio
+from margin_core import run_agent
+
+async def main():
+    result = await run_agent("fine-print", {
+        "document": "lease.pdf",
+        "assume_defaults": True,
+    })
+    print(result.summary)
+
+asyncio.run(main())`,
+      note: "Install margin-fine-print with pip and replace lease.pdf with your document. This example accepts default answers.",
     },
     custom: {
-      filename: "todo_counter.py",
-      raw:
-        'from margin_core import AgentInput, AgentResult, BaseAgent, Evidence, Finding, RunContext\nfrom pydantic import BaseModel\n\nclass TodoInput(AgentInput):\n    text: str\n\nclass TodoOutput(BaseModel):\n    todos: int\n\nclass TodoCounter(BaseAgent):\n    id = "todo-counter"\n    name = "TODO Counter"\n    InputModel = TodoInput\n    OutputModel = TodoOutput\n\n    async def run(self, input: TodoInput, ctx: RunContext) -> AgentResult:\n        hits = [(n, line) for n, line in enumerate(input.text.splitlines(), 1) if "TODO" in line]\n        return self.make_result(\n            summary=f"Found {len(hits)} TODOs.",\n            output=TodoOutput(todos=len(hits)),\n            findings=[Finding(title="TODOs", summary="Lines with remaining work.", evidence=[\n                Evidence(kind="line", location=str(n), detail=line) for n, line in hits\n            ])],\n        )',
-      html:
-        '<span class="c-kw">class</span> TodoCounter(BaseAgent):\n' +
-        '    id = <span class="c-str">"todo-counter"</span>\n' +
-        '    name = <span class="c-str">"TODO Counter"</span>\n' +
-        "    InputModel = TodoInput\n" +
-        "    OutputModel = TodoOutput\n\n" +
-        '    <span class="c-kw">async def</span> run(self, input: TodoInput, ctx: RunContext) -&gt; AgentResult:\n' +
-        '        hits = [(n, line) <span class="c-kw">for</span> n, line <span class="c-kw">in</span> enumerate(input.text.splitlines(), 1) <span class="c-kw">if</span> <span class="c-str">"TODO"</span> <span class="c-kw">in</span> line]\n' +
-        '        <span class="c-kw">return</span> self.make_result(\n' +
-        '            summary=f<span class="c-str">"Found {len(hits)} TODOs."</span>,\n' +
-        "            output=TodoOutput(todos=len(hits)),\n" +
-        '            findings=[Finding(title=<span class="c-str">"TODOs"</span>, evidence=[\n' +
-        '                Evidence(kind=<span class="c-str">"line"</span>, location=str(n), detail=line) <span class="c-kw">for</span> n, line <span class="c-kw">in</span> hits\n' +
-        "            ])],\n" +
-        "        )",
-      note: "Once registered via an entry point, the CLI, HTTP API, and web UI pick it up automatically — including the form from InputModel.",
+      filename: "From a local clone of margin",
+      code: `uv run python scripts/new_agent.py license-checker --name "License Checker" --description "Checks project licenses."
+uv sync --all-packages
+uv run python -m pytest agents/license_checker`,
+      note: "The generator creates an agent, registers it in the workspace and adds tests. Run this once in a development checkout.",
     },
   };
 
-  const runTabs = document.querySelectorAll("[data-run-tab]");
-  const runFilename = document.getElementById("run-filename");
-  const runCode = document.getElementById("run-code");
-  const runNote = document.getElementById("run-note");
-  const runCopyBtn = document.getElementById("run-copy-btn");
-
-  function renderRunMode(key) {
-    const mode = runModes[key];
-    if (!mode) return;
-    runTabs.forEach(function (t) {
-      t.setAttribute("aria-selected", t.getAttribute("data-run-tab") === key ? "true" : "false");
-    });
-    if (runFilename) runFilename.textContent = mode.filename;
-    if (runCode) runCode.innerHTML = mode.html;
-    if (runNote) runNote.textContent = mode.note;
-    if (runCopyBtn) runCopyBtn.setAttribute("data-copy", mode.raw);
+  const rail = document.querySelector(".run-rail");
+  rail.setAttribute("aria-orientation", "vertical");
+  bindTabs(
+    rail,
+    (tab) => {
+      const mode = runModes[tab.dataset.runTab];
+      document.querySelector("#windows-install").hidden = Boolean(mode);
+      document.querySelector("#run-script").hidden = !mode;
+      if (!mode) return;
+      document.querySelector("#custom-doc").hidden = tab.dataset.runTab !== "custom";
+      document.querySelector("#run-filename").textContent = mode.filename;
+      document.querySelector("#run-code").textContent = mode.code;
+      document.querySelector("#run-note").textContent = mode.note;
+      resetCopy(document.querySelector("#run-copy-btn"));
+    },
+    document.querySelector("#instructions")
+  );
+  for (const link of document.querySelectorAll("[data-terminal]")) {
+    link.addEventListener("click", () => document.querySelector('[data-run-tab="cli"]').click());
   }
-
-  runTabs.forEach(function (tab) {
-    tab.addEventListener("click", function () {
-      renderRunMode(tab.getAttribute("data-run-tab"));
-    });
-  });
-
-  renderRunMode("windows");
 
   /* ---- Latest Windows Installer Auto-Upgrade ------------------------------------------ */
   const winLinks = document.querySelectorAll("[data-windows-download]");
@@ -1327,7 +1400,10 @@
             asset &&
             typeof asset.name === "string" &&
             /^margin-setup-.*\.exe$/i.test(asset.name) &&
-            typeof asset.browser_download_url === "string"
+            typeof asset.browser_download_url === "string" &&
+            asset.browser_download_url.startsWith(
+              "https://github.com/Waddah0-0/margin/releases/download/"
+            )
           );
         });
         if (!installer) return;
@@ -1347,10 +1423,9 @@
           }
         });
 
-        const parts = ["Windows 10/11 (x64)"];
+        const parts = ["Windows x64"];
         if (tag) parts.push(tag);
         if (sizeMb) parts.push(sizeMb);
-        parts.push("Standalone installer");
         const metaText = parts.join(" · ");
 
         winMeta.forEach(function (el) {

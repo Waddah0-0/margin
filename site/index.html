@@ -6,243 +6,215 @@
     <title>margin — AI agents that show their work</title>
     <meta
       name="description"
-      content="Local AI agents for contracts, spreadsheets, and codebases. Every answer comes with the exact quote, formula, or commit behind it."
+      content="Local AI agents for contracts, spreadsheets, and codebases. Check the original quote, calculation, or commit behind a finding."
     />
     <meta property="og:title" content="margin — AI agents that show their work" />
     <meta
       property="og:description"
       content="Review contracts, clean spreadsheets, scan for secrets, and explore git history locally — with a local model or no model at all."
     />
+    <meta property="og:url" content="https://waddah0-0.github.io/margin/" />
+    <meta property="og:image:alt" content="Fine Print showing contract clauses and notes in margin" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="./images/ui-fine-print-light.webp" />
-    <link rel="icon" type="image/svg+xml" href="./images/mark.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap"
+    <meta
+      property="og:image"
+      content="https://waddah0-0.github.io/margin/images/ui-fine-print-light.webp"
     />
+    <link rel="canonical" href="https://waddah0-0.github.io/margin/" />
+    <link rel="preload" as="image" href="./images/evidence.svg" />
+    <link rel="icon" type="image/svg+xml" href="./images/mark.svg" />
+    <link rel="preload" href="./fonts/googlesans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./styles.css" />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem("margin-site-theme");
-          if (saved === "dark" || saved === "light") {
-            document.documentElement.setAttribute("data-theme", saved);
-          }
-        } catch (e) {}
+        } catch {}
+        document.documentElement.dataset.theme =
+          saved === "dark" || saved === "light"
+            ? saved
+            : matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
       })();
     </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
+    <noscript>
+      <style>
+        #theme-toggle,
+        #menu,
+        [role="tablist"],
+        .copy-link,
+        button[data-demo],
+        #zoom,
+        .enlarge .icon,
+        .agent-links [data-example],
+        [data-terminal] {
+          display: none;
+        }
+        .enlarge,
+        .fact {
+          pointer-events: none;
+        }
+      </style>
+    </noscript>
     <header class="topbar">
       <div class="wrap topbar-inner">
-        <div class="topbar-left">
-          <a class="brand" href="#top" aria-label="margin home">
-            <img class="brand-mark" src="./images/mark.svg" width="22" height="22" alt="" />
-            <span>margin</span>
-          </a>
-
-          <nav class="nav" aria-label="Primary">
-            <a href="#demo">Demo</a>
-            <a href="#workbench">Workbench</a>
-            <a href="#interface">App views</a>
-            <a href="#agents">Agents</a>
-            <a href="#run">Install</a>
-          </nav>
-        </div>
-
-        <div class="topbar-right">
-          <button
-            type="button"
-            class="theme-btn"
-            id="theme-toggle"
-            aria-label="Switch to dark theme"
-            title="Switch light and dark theme"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path>
-            </svg>
-          </button>
+        <a class="brand" href="#top" aria-label="margin home">
+          <img class="brand-mark" src="./images/mark.svg" width="30" height="30" alt="" />
+          margin
+        </a>
+        <nav id="navigation" aria-label="Primary">
+          <a href="#workbench">Examples</a>
+          <a href="#interface">App tour</a>
+          <a href="#agents">Agents</a>
+          <a href="#run">Install</a>
+          <a href="#guarantees">FAQ</a>
+        </nav>
+        <div class="actions">
           <a
-            class="nav-ext"
+            class="github"
             href="https://github.com/Waddah0-0/margin"
             target="_blank"
             rel="noopener"
+            aria-label="GitHub repository"
           >
-            GitHub <span aria-hidden="true">↗</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="currentColor">
+              <path
+                d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.31-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.47 11.47 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.81 1.1.81 2.22v3.31c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"
+              />
+            </svg>
+            <span>GitHub ↗</span>
           </a>
+          <button class="square" id="theme-toggle" aria-label="Switch to dark theme">
+            <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"
+              /></svg
+            ><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z" />
+            </svg>
+          </button>
           <a
-            class="nav-dl"
+            class="btn small"
             href="https://github.com/Waddah0-0/margin/releases/latest"
-            target="_blank"
-            rel="noopener"
             data-windows-download
+            >Download ↓</a
           >
-            Download
-          </a>
+          <button
+            class="square"
+            id="menu"
+            aria-label="Navigation"
+            aria-controls="navigation"
+            aria-expanded="false"
+          >
+            <svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 7h18M3 17h18" /></svg
+            ><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 5l14 14M5 19 19 5" />
+            </svg>
+          </button>
         </div>
       </div>
     </header>
 
     <main id="main">
-      <!-- Hero -->
-      <section class="hero" id="top">
-        <div class="wrap">
-          <h1 class="hero-title">
-            AI agents that show their work.
+      <section class="wrap hero" id="top">
+        <div>
+          <h1>
+            AI agents that<br />show
+            <span
+              >their work.<svg viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M4 18Q138-4 354 9Q155 3 4 20M85 21Q206 10 328 14" /></svg
+            ></span>
           </h1>
-
-          <p class="hero-lead">
-            Review a contract, clean a spreadsheet, or audit a codebase on your own machine. Every answer comes beside the exact quote, formula, or commit behind it — with a local model or no model at all.
+          <p class="lead">
+            Review contracts, clean spreadsheets, and audit code on your own machine. Trace each finding
+            back to the exact quote, calculation, or commit.
           </p>
-
           <div class="hero-actions">
             <a
-              class="btn btn-primary"
+              class="btn"
               href="https://github.com/Waddah0-0/margin/releases/latest"
-              target="_blank"
-              rel="noopener"
               data-windows-download
-            >
-              <svg class="btn-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              ><svg
+                class="btn-icon"
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
                 <rect x="1" y="1" width="6.2" height="6.2" rx="0.6"></rect>
                 <rect x="8.8" y="1" width="6.2" height="6.2" rx="0.6"></rect>
                 <rect x="1" y="8.8" width="6.2" height="6.2" rx="0.6"></rect>
-                <rect x="8.8" y="8.8" width="6.2" height="6.2" rx="0.6"></rect>
-              </svg>
-              <span>Download for Windows</span>
-            </a>
-            <a class="btn btn-ghost" href="#workbench">Try interactive receipts</a>
-          </div>
-
-          <p class="download-meta" data-windows-meta>
-            Windows 10/11 (x64) · Standalone installer · Auto-updates
-          </p>
-
-          <div class="install-line">
-            <code><span class="prompt">$</span>pip install margin-cli margin-fine-print margin-data-storyteller</code>
-            <button
-              type="button"
-              class="copy-link"
-              data-copy="pip install margin-cli margin-fine-print margin-data-storyteller"
+                <rect x="8.8" y="8.8" width="6.2" height="6.2" rx="0.6"></rect></svg
+              >Download for Windows</a
             >
-              Copy
-            </button>
+            <a class="btn outline" href="./media/margin-demo.mp4" data-demo
+              ><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4z" /></svg
+              >Watch demo <span>0:28</span></a
+            >
+          </div>
+          <div class="download-info">
+            <span data-windows-meta>Windows 10/11 · x64</span>
+            <a href="#run" data-terminal>Other ways to install</a>
           </div>
         </div>
+        <img
+          class="art"
+          fetchpriority="high"
+          src="./images/evidence.svg"
+          width="620"
+          height="490"
+          alt=""
+        />
       </section>
 
-      <!-- Full-Bleed Live Edited Product Demo Reel -->
-      <section class="band-surface demo-band" id="demo" aria-label="Product demo video">
-        <div class="wrap demo-inner">
-          <div class="demo-frame">
-            <video
-              id="demo-video"
-              class="demo-video"
-              src="./media/margin-demo.mp4"
-              poster="./media/margin-demo-poster.webp"
-              muted
-              loop
-              playsinline
-              preload="metadata"
-              aria-label="Live product demo showing Fine Print contract review, Data Storyteller receipts, 3D Commit Graph, and Secret Leaks triage"
-            ></video>
-          </div>
-
-          <div class="demo-bar">
-            <div class="demo-controls">
-              <button
-                type="button"
-                class="demo-play-btn"
-                id="demo-play-toggle"
-                aria-label="Pause demo video"
-              >
-                <span id="demo-play-label">Pause</span>
-              </button>
-              <span class="demo-time" id="demo-time">0:00 / 0:28</span>
-            </div>
-
-            <div class="demo-chapters" role="tablist" aria-label="Demo chapters">
-              <button type="button" class="chapter-btn" role="tab" aria-selected="true" data-chapter="0" data-start="0">
-                <span class="chapter-num">01</span>
-                <span>Fine Print</span>
-              </button>
-              <button type="button" class="chapter-btn" role="tab" aria-selected="false" data-chapter="1" data-start="6.78">
-                <span class="chapter-num">02</span>
-                <span>Data Storyteller</span>
-              </button>
-              <button type="button" class="chapter-btn" role="tab" aria-selected="false" data-chapter="2" data-start="12.6">
-                <span class="chapter-num">03</span>
-                <span>3D Commit Graph</span>
-              </button>
-              <button type="button" class="chapter-btn" role="tab" aria-selected="false" data-chapter="3" data-start="22.08">
-                <span class="chapter-num">04</span>
-                <span>Secret Leaks</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="demo-progress-track" id="demo-scrub" role="slider" tabindex="0" aria-label="Seek demo video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="demo-progress-fill" id="demo-progress-fill"></div>
-          </div>
+      <dialog id="demo" aria-labelledby="demo-title">
+        <div class="dialog-bar">
+          <h2 id="demo-title">Margin in 28 seconds</h2>
+          <button class="square" aria-label="Close demo" data-close>
+            <svg class="icon close" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 5l14 14M5 19 19 5" />
+            </svg>
+          </button>
         </div>
-      </section>
+        <video
+          id="demo-video"
+          src="./media/margin-demo.mp4"
+          controls
+          muted
+          playsinline
+          preload="none"
+          aria-describedby="demo-description"
+        ></video>
+        <p id="demo-error" hidden role="status">
+          Couldn’t play the video. <a href="./media/margin-demo.mp4">Open the MP4 file</a> or explore the
+          sample runs below.
+        </p>
+        <p id="demo-description" class="sr-only">
+          Silent tour of a contract review, spreadsheet calculations, the 3D commit tree and redacted
+          secret findings. Explore these examples as text below.
+        </p>
+        <div class="chapters" aria-label="Jump to a chapter" role="group">
+          <button data-start="0">Fine Print</button>
+          <button data-start="6.78">Data Storyteller</button>
+          <button data-start="12.6">Commit Graph</button>
+          <button data-start="22.08">Secret Leaks</button>
+        </div>
+      </dialog>
 
-      <!-- Three Audiences / Workflows -->
-      <section class="section" id="workflows">
+      <section class="section band" id="workbench" aria-labelledby="workbench-title">
         <div class="wrap">
-          <div class="section-header">
-            <h2 class="section-title">One local app for documents, data, and code.</h2>
-            <p class="section-sub">
-              Private files stay on your computer. Every agent handles one job cleanly and hands back verifiable evidence you can inspect or export.
-            </p>
+          <div class="section-head">
+            <h2 id="workbench-title">Explore a sample run.</h2>
+            <p>Pick an agent, then select a highlight to see its evidence.</p>
           </div>
-
-          <div class="pillars">
-            <div class="pillar">
-              <div class="pillar-num">01</div>
-              <h3 class="pillar-title">Private documents</h3>
-              <p class="pillar-body">
-                Drop a lease, job offer, freelance contract, NDA, or privacy policy in PDF, Word, Markdown, or text. Fine Print pulls every date, amount, and notice period, puts plain-English notes beside exact quotes, and lists what is missing before you sign.
-              </p>
-              <div class="pillar-meta">Fine Print · PDF, DOCX, TXT, MD, HTML</div>
-            </div>
-
-            <div class="pillar">
-              <div class="pillar-num">02</div>
-              <h3 class="pillar-title">Spreadsheets &amp; data</h3>
-              <p class="pillar-body">
-                Drop messy CSV, Excel, Parquet, JSON, or SQLite files. Data Storyteller cleans every column with cell-level accounting, computes every chart number twice in pandas and DuckDB SQL, answers follow-up questions in Data Chat, and exports Power BI <code>.pbip</code> bundles.
-              </p>
-              <div class="pillar-meta">Data Storyteller · CSV, Excel, Parquet, SQLite</div>
-            </div>
-
-            <div class="pillar">
-              <div class="pillar-num">03</div>
-              <h3 class="pillar-title">Codebases &amp; git</h3>
-              <p class="pillar-body">
-                Point margin at any local folder or public GitHub URL. Scan working files and git history for leaked credentials with strictly redacted previews, orbit repository history in 3D, or inspect AI authorship signals with quoted lines.
-              </p>
-              <div class="pillar-meta">Secret Leaks · Commit Graph · AI Code Detector</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Interactive Workbench (All 5 Real Agents) -->
-      <section class="band-surface section" id="workbench" aria-label="Interactive margin workbench">
-        <div class="wrap">
-          <div class="section-header wb-intro">
-            <h2 class="section-title">Try the receipts yourself.</h2>
-            <p class="section-sub">
-              Switch between all five agents and click any highlighted clause, number, secret, or commit to inspect the evidence margin puts beside it.
-            </p>
-          </div>
-
           <div class="wb-bar">
             <div class="tabs" role="tablist" aria-label="Sample agent output">
               <button
@@ -254,6 +226,9 @@
                 aria-controls="panel-fine-print"
                 data-wb-tab="fine-print"
               >
+                <svg class="icon contract" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M6 3h9l4 4v14H5V3h1m8 0v6h5M9 13h6m-6 4h4" />
+                </svg>
                 Fine Print
               </button>
               <button
@@ -265,6 +240,9 @@
                 aria-controls="panel-storyteller"
                 data-wb-tab="storyteller"
               >
+                <svg class="icon chart" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 3v18h18M8 16v-5m5 5V6m5 10V9" />
+                </svg>
                 Data Storyteller
               </button>
               <button
@@ -276,6 +254,9 @@
                 aria-controls="panel-secret-leaks"
                 data-wb-tab="secret-leaks"
               >
+                <svg class="icon shield" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5" />
+                </svg>
                 Secret Leaks
               </button>
               <button
@@ -287,6 +268,11 @@
                 aria-controls="panel-commit-graph"
                 data-wb-tab="commit-graph"
               >
+                <svg class="icon graph" aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M6 8v8m0 0a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0-14a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm12 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm0 6q0 9-9 9"
+                  />
+                </svg>
                 Commit Graph
               </button>
               <button
@@ -298,22 +284,16 @@
                 aria-controls="panel-detector"
                 data-wb-tab="detector"
               >
+                <svg class="icon code" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
+                </svg>
                 AI Code Detector
               </button>
-            </div>
-
-            <div class="wb-cmd" id="wb-cmd-text">
-              margin run fine-print sample_freelance_contract.txt
             </div>
           </div>
 
           <!-- Panel 1: Fine Print -->
-          <div
-            class="wb-split"
-            id="panel-fine-print"
-            role="tabpanel"
-            aria-labelledby="tab-fine-print"
-          >
+          <div class="wb-split" id="panel-fine-print" role="tabpanel" aria-labelledby="tab-fine-print">
             <div class="wb-stage">
               <div class="metric-strip">
                 <div class="fp-counts">
@@ -324,52 +304,74 @@
                 <span class="metric-meta">freelance_contract.txt · Freelancer view · Local only</span>
               </div>
 
-              <p class="story-hint">
-                Select any highlighted clause to read its plain-English margin note and pre-signing question.
-              </p>
+              <p class="story-hint">Select an underlined clause to see what to ask before signing.</p>
 
               <div class="fp-clauses">
                 <div class="fp-clause">
                   <span class="fp-loc">¶4 · Scope</span>
                   <p>
-                    Contractor will design and build the analytics dashboard.
-                    <button type="button" class="fact" data-fp="revisions" data-tone="red" aria-pressed="true">
-                      Contractor agrees to provide unlimited revisions until Client is fully satisfied, without additional compensation.
+                    Contractor will design and build the analytics dashboard. Contractor agrees to
+                    provide
+                    <button
+                      type="button"
+                      class="fact"
+                      data-fp="revisions"
+                      data-tone="red"
+                      aria-pressed="true"
+                    >
+                      unlimited revisions
                     </button>
+                    until Client is fully satisfied, without additional compensation.
                   </p>
                 </div>
 
                 <div class="fp-clause">
                   <span class="fp-loc">¶8 · Renewal</span>
                   <p>
-                    Initial term of 12 months.
-                    <button type="button" class="fact" data-fp="renewal" data-tone="red" aria-pressed="false">
-                      This Agreement will automatically renew for successive one-year terms unless either party gives written notice at least 60 days prior.
-                    </button>
+                    Initial term of 12 months. This Agreement will automatically renew for successive
+                    one-year terms unless either party gives
+                    <button
+                      type="button"
+                      class="fact"
+                      data-fp="renewal"
+                      data-tone="red"
+                      aria-pressed="false"
+                    >
+                      written notice at least 60 days prior</button
+                    >.
                   </p>
                 </div>
 
                 <div class="fp-clause">
                   <span class="fp-loc">¶10 · IP</span>
                   <p>
+                    Contractor hereby assigns all right, title, and interest in the deliverables and all
+                    intellectual property whether or not created during working hours
                     <button type="button" class="fact" data-fp="ip" data-tone="red" aria-pressed="false">
-                      Contractor hereby assigns all right, title, and interest in the deliverables and all intellectual property whether or not created during working hours immediately upon creation.
-                    </button>
+                      immediately upon creation</button
+                    >.
                   </p>
                 </div>
 
                 <div class="fp-clause">
                   <span class="fp-loc">¶12 · NDA</span>
                   <p>
-                    <button type="button" class="fact" data-fp="nda_ok" data-tone="blue" aria-pressed="false">
-                      Confidentiality obligations do not apply to information that is publicly available, rightfully known prior to disclosure, or independently developed.
-                    </button>
+                    Confidentiality obligations do not apply to information that is
+                    <button
+                      type="button"
+                      class="fact"
+                      data-fp="nda_ok"
+                      data-tone="blue"
+                      aria-pressed="false"
+                    >
+                      publicly available</button
+                    >, rightfully known prior to disclosure, or independently developed.
                   </p>
                 </div>
               </div>
 
               <div class="export-line">
-                <span>Outputs:</span>
+                <span>Exports</span>
                 <span>review.html</span>
                 <span>checklist.md</span>
                 <span>terms.csv</span>
@@ -380,13 +382,16 @@
             <aside class="wb-margin" aria-live="polite" aria-label="Contract margin note">
               <div>
                 <div class="margin-top">
-                  <span class="status-dot" id="fp-tag" data-tone="red">High risk · Open-ended scope</span>
+                  <span class="status-dot" id="fp-tag" data-tone="red"
+                    >High risk · Open-ended scope</span
+                  >
                   <span class="margin-id" id="fp-loc">C004 · ¶4</span>
                 </div>
 
-                <div class="margin-figure" id="fp-title">Open-ended scope or unlimited revisions</div>
+                <div class="margin-figure" id="fp-title">Unlimited revisions</div>
                 <p class="margin-desc" id="fp-explain">
-                  Ties acceptance and revisions to subjective satisfaction and requires extra work without additional pay.
+                  The client decides when the work is finished. The contract sets no limit on the number
+                  of changes they can request.
                 </p>
 
                 <div class="proof-row">
@@ -394,15 +399,19 @@
                     <span class="proof-label">Why it matters for you</span>
                     <span class="proof-val">Freelancer</span>
                   </div>
-                  <pre class="proof-code" id="fp-why">Unlimited revisions or subjective rejection criteria can turn a fixed-price project into unpaid work.</pre>
+                  <pre class="proof-code" id="fp-why">
+Each extra round of edits costs you time, but the fee stays the same.</pre>
                 </div>
 
                 <div class="proof-row">
                   <div class="proof-head">
                     <span class="proof-label" id="fp-ask-label">Ask before signing</span>
-                    <button type="button" class="copy-link" id="fp-ask-copy" data-copy="Can we include 2 rounds of revisions against written specifications, with extra changes billed at an agreed hourly rate?">Copy</button>
+                    <button type="button" class="copy-link" id="fp-ask-copy" data-source="#fp-ask">
+                      Copy
+                    </button>
                   </div>
-                  <pre class="proof-code" id="fp-ask">Can we include 2 rounds of revisions against written specifications, with extra changes billed at an agreed hourly rate?</pre>
+                  <pre class="proof-code" id="fp-ask">
+Can we include two rounds of revisions in the fee and agree on an hourly rate for extra changes?</pre>
                 </div>
               </div>
 
@@ -435,39 +444,56 @@
                   id="storyteller-chart"
                   class="chart-svg"
                   viewBox="0 0 640 184"
-                  role="img"
-                  aria-label="Interactive monthly revenue chart from 2025-01 to 2026-06"
+                  role="slider"
+                  tabindex="0"
+                  aria-valuemin="1"
+                  aria-valuemax="18"
+                  aria-valuenow="18"
+                  aria-label="Monthly revenue"
                 ></svg>
               </div>
 
               <p class="story-hint">
-                Select any underlined number to inspect its pandas and DuckDB SQL verification.
+                Scrub the chart by month or select a number below to check the calculation.
               </p>
 
               <div class="story-prose">
                 <p>
                   Revenue rose
-                  <button type="button" class="fact" data-fact="growth" aria-pressed="true">63.4%</button>
+                  <button type="button" class="fact" data-fact="growth" aria-pressed="true">
+                    63.4%
+                  </button>
                   from
-                  <button type="button" class="fact" data-fact="first_half" aria-pressed="false">$29,938</button>
+                  <button type="button" class="fact" data-fact="first_half" aria-pressed="false">
+                    $29,938
+                  </button>
                   in 2025-01 to 2025-06 to
-                  <button type="button" class="fact" data-fact="second_half" aria-pressed="false">$48,929</button>
+                  <button type="button" class="fact" data-fact="second_half" aria-pressed="false">
+                    $48,929
+                  </button>
                   in 2026-01 to 2026-06.
                 </p>
 
                 <p>
                   Total revenue came to
-                  <button type="button" class="fact" data-fact="total" aria-pressed="false">$115,286</button>.
-                  Over 18 months, revenue grew steadily by about 4% a month — the trend explains
-                  <button type="button" class="fact" data-fact="r2" aria-pressed="false">81.7%</button>
-                  of monthly movement. One ambiguous date
-                  (<button type="button" class="fact" data-fact="date_decision" data-tone="red" aria-pressed="false">05/02/2026 → 2026-05-02</button>)
-                  was assumed month-first and flagged.
+                  <button type="button" class="fact" data-fact="total" aria-pressed="false">
+                    $115,286</button
+                  >. Over 18 months, a straight-line trend explains
+                  <button type="button" class="fact" data-fact="r2" aria-pressed="false">83.0%</button>
+                  of the variation in monthly revenue. One ambiguous date (<button
+                    type="button"
+                    class="fact"
+                    data-fact="date_decision"
+                    data-tone="red"
+                    aria-pressed="false"
+                  >
+                    05/02/2026 → 2026-05-02</button
+                  >) was assumed month-first and flagged.
                 </p>
               </div>
 
               <div class="export-line">
-                <span>Outputs:</span>
+                <span>Exports</span>
                 <span>clean.csv / .xlsx</span>
                 <span>report.html</span>
                 <span>Power BI (.pbip)</span>
@@ -478,13 +504,13 @@
             <aside class="wb-margin" aria-live="polite" aria-label="Fact verification receipt">
               <div>
                 <div class="margin-top">
-                  <span class="status-dot" id="receipt-status" data-tone="blue">Verified · Dual compute</span>
+                  <span class="status-dot" id="receipt-status" data-tone="blue">Verified two ways</span>
                   <span class="margin-id" id="receipt-source">period_growth_pct</span>
                 </div>
 
                 <div class="margin-figure" id="receipt-value">63.4%</div>
                 <p class="margin-desc" id="receipt-desc">
-                  Relative revenue change between 2025-01..2025-06 and 2026-01..2026-06.
+                  Revenue growth from the first half of 2025 to the first half of 2026.
                 </p>
 
                 <div class="proof-row">
@@ -500,10 +526,11 @@
                     <span class="proof-label" id="receipt-b-label">DuckDB SQL</span>
                     <span class="proof-val" id="receipt-b-val">0.634344</span>
                   </div>
-                  <pre class="proof-code" id="receipt-b-code">SELECT
-  (SUM(rev) FILTER (WHERE ym >= '2026-01')
- - SUM(rev) FILTER (WHERE ym &lt;= '2025-06'))
- / SUM(rev) FILTER (WHERE ym &lt;= '2025-06')
+                  <pre class="proof-code" id="receipt-b-code">
+SELECT
+  (SUM(revenue) FILTER (WHERE ym >= '2026-01')
+ - SUM(revenue) FILTER (WHERE ym &lt;= '2025-06'))
+ / SUM(revenue) FILTER (WHERE ym &lt;= '2025-06')
 FROM cleaned_sales;</pre>
                 </div>
               </div>
@@ -524,22 +551,27 @@ FROM cleaned_sales;</pre>
             hidden
           >
             <div class="wb-stage">
-              <div class="cg-filters" role="tablist" aria-label="Filter secret findings">
-                <button type="button" class="file-btn" role="tab" aria-selected="true" data-sl-filter="all">
-                  All findings (4)
+              <div class="cg-filters" role="group" aria-label="Filter secret findings">
+                <button type="button" class="file-btn" aria-pressed="true" data-sl-filter="all">
+                  All (4)
                 </button>
-                <button type="button" class="file-btn" role="tab" aria-selected="false" data-sl-filter="active">
-                  Active in HEAD (3)
+                <button type="button" class="file-btn" aria-pressed="false" data-sl-filter="active">
+                  Current (3)
                 </button>
-                <button type="button" class="file-btn" role="tab" aria-selected="false" data-sl-filter="history">
+                <button type="button" class="file-btn" aria-pressed="false" data-sl-filter="history">
                   History only (1)
                 </button>
               </div>
 
-              <div class="sl-rows" id="secret-list" role="listbox" aria-label="Redacted secret findings"></div>
+              <div
+                class="sl-rows"
+                id="secret-list"
+                role="group"
+                aria-label="Redacted secret findings"
+              ></div>
 
               <div class="export-line">
-                <span>Outputs:</span>
+                <span>Exports</span>
                 <span>secrets.sarif.json</span>
                 <span>secrets.csv</span>
                 <span>secrets.report.html</span>
@@ -569,7 +601,8 @@ FROM cleaned_sales;</pre>
                   <div class="proof-head">
                     <span class="proof-label">Next step</span>
                   </div>
-                  <pre class="proof-code" id="sl-advice">Deactivate and delete this IAM access key in AWS, then issue a replacement.</pre>
+                  <pre class="proof-code" id="sl-advice">
+Deactivate and delete this IAM access key in AWS, then issue a replacement.</pre>
                 </div>
               </div>
 
@@ -589,16 +622,16 @@ FROM cleaned_sales;</pre>
             hidden
           >
             <div class="wb-stage">
-              <div class="cg-filters" role="tablist" aria-label="Filter commits">
-                <button type="button" class="file-btn" role="tab" aria-selected="true" data-cg-filter="all">
+              <div class="cg-filters" role="group" aria-label="Filter commits">
+                <button type="button" class="file-btn" aria-pressed="true" data-cg-filter="all">
                   All commits (5)
                 </button>
-                <button type="button" class="file-btn" role="tab" aria-selected="false" data-cg-filter="flagged">
+                <button type="button" class="file-btn" aria-pressed="false" data-cg-filter="flagged">
                   Flagged fixes (2)
                 </button>
               </div>
 
-              <div class="cg-rows" id="commit-list" role="listbox" aria-label="Repository commits"></div>
+              <div class="cg-rows" id="commit-list" role="group" aria-label="Repository commits"></div>
             </div>
 
             <aside class="wb-margin" aria-live="polite" aria-label="Commit margin note">
@@ -610,14 +643,16 @@ FROM cleaned_sales;</pre>
 
                 <div class="margin-figure" id="cg-sha">7d37898</div>
                 <p class="margin-desc" id="cg-summary">
-                  Added Power BI project (.pbip) export to Data Storyteller alongside 1,041 lines of schema and layout tests.
+                  Added Power BI project (.pbip) export to Data Storyteller alongside 1,041 lines of
+                  schema and layout tests.
                 </p>
 
                 <div class="proof-row">
                   <div class="proof-head">
                     <span class="proof-label">Files touched</span>
                   </div>
-                  <pre class="proof-code" id="cg-files">agents/data_storyteller/src/data_storyteller/pbip.py
+                  <pre class="proof-code" id="cg-files">
+agents/data_storyteller/src/data_storyteller/pbip.py
 agents/data_storyteller/tests/test_pbip.py
 agents/data_storyteller/src/data_storyteller/report.py</pre>
                 </div>
@@ -627,7 +662,8 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
                     <span class="proof-label">Chapter</span>
                     <span class="proof-val" id="cg-chapter">Exports &amp; publishing</span>
                   </div>
-                  <pre class="proof-code" id="cg-note">Lanes stay in ink; red only marks reverts and quick fixes. Switch to 3D Graph in the app to orbit the tree.</pre>
+                  <pre class="proof-code" id="cg-note">
+Lanes stay in ink; red only marks reverts and quick fixes. Switch to 3D Graph in the app to orbit the tree.</pre>
                 </div>
               </div>
 
@@ -659,9 +695,20 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
 
               <div class="ruler-box">
                 <div class="ruler-track">
-                  <div class="ruler-range-bar" id="ruler-band" data-tone="red" style="left: 47%; width: 30%;"></div>
-                  <svg id="detector-ruler" class="ruler-svg" viewBox="0 0 640 44" preserveAspectRatio="none" aria-hidden="true"></svg>
-                  <div class="ruler-needle" id="ruler-needle" style="left: 62%;"></div>
+                  <div
+                    class="ruler-range-bar"
+                    id="ruler-band"
+                    data-tone="red"
+                    style="left: 47%; width: 30%"
+                  ></div>
+                  <svg
+                    id="detector-ruler"
+                    class="ruler-svg"
+                    viewBox="0 0 640 44"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  ></svg>
+                  <div class="ruler-needle" id="ruler-needle" style="left: 62%"></div>
                 </div>
                 <div class="ruler-ends">
                   <span class="human">0 · reads like people wrote it</span>
@@ -669,17 +716,17 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
                 </div>
               </div>
 
-              <div class="file-switch" role="tablist" aria-label="Inspect repository scope or file">
-                <button type="button" class="file-btn" role="tab" aria-selected="true" data-det-file="repo">
+              <div class="file-switch" role="group" aria-label="Inspect repository scope or file">
+                <button type="button" class="file-btn" aria-pressed="true" data-det-file="repo">
                   Full repository
                 </button>
-                <button type="button" class="file-btn" role="tab" aria-selected="false" data-det-file="router">
+                <button type="button" class="file-btn" aria-pressed="false" data-det-file="router">
                   src/router.py
                 </button>
-                <button type="button" class="file-btn" role="tab" aria-selected="false" data-det-file="parser">
+                <button type="button" class="file-btn" aria-pressed="false" data-det-file="parser">
                   src/parser.py
                 </button>
-                <button type="button" class="file-btn" role="tab" aria-selected="false" data-det-file="metadata">
+                <button type="button" class="file-btn" aria-pressed="false" data-det-file="metadata">
                   CLAUDE.md
                 </button>
               </div>
@@ -696,14 +743,16 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
 
                 <div class="margin-figure" id="det-file-title">Repository summary</div>
                 <p class="margin-desc" id="det-file-desc">
-                  Clean human code can look machine-made, and edited AI code can look human. Use the estimate to start a conversation, never as proof.
+                  Clean human code can look machine-made, and edited AI code can look human. Use the
+                  estimate to start a conversation, never as proof.
                 </p>
 
                 <div class="proof-row">
                   <div class="proof-head">
                     <span class="proof-label">Why this moved the needle</span>
                   </div>
-                  <pre class="proof-code" id="det-file-reason">The model only cites line numbers. margin copies every quoted line verbatim from disk so evidence cannot be invented.</pre>
+                  <pre class="proof-code" id="det-file-reason">
+The model only cites line numbers. margin copies every quoted line verbatim from disk so evidence cannot be invented.</pre>
                 </div>
 
                 <div class="proof-row">
@@ -711,7 +760,8 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
                     <span class="proof-label">Safety boundary</span>
                     <span class="proof-val">Read-only</span>
                   </div>
-                  <pre class="proof-code">Files are read as plain text. No setup.py, git hooks, or external helpers execute.</pre>
+                  <pre class="proof-code">
+Files are read as plain text. No setup.py, git hooks, or external helpers execute.</pre>
                 </div>
               </div>
 
@@ -724,228 +774,351 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
         </div>
       </section>
 
-      <!-- Live App Views (Theme-aware v0.1.7 light + OLED dark screenshots) -->
       <section class="section" id="interface">
         <div class="wrap">
-          <div class="ui-head">
-            <div class="ui-head-copy">
-              <h2 class="section-title">Ruled like a sheet of paper.</h2>
-              <p>Every view switches cleanly between warm paper light mode and true <code>#000000</code> dark mode — matching the toggle in the top bar.</p>
-            </div>
-
-            <div class="tabs" role="tablist" aria-label="Local web UI views">
-              <button type="button" class="tab-btn" role="tab" aria-selected="true" data-ui-tab="fine-print">Fine Print</button>
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ui-tab="storyteller">Data Storyteller</button>
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ui-tab="commit-graph">3D Commit Graph</button>
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ui-tab="secrets">Secret Leaks</button>
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ui-tab="detector">AI Code Detector</button>
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ui-tab="home">Home</button>
-            </div>
+          <div class="section-head">
+            <h2>Inside the app.</h2>
+            <button class="text-link" data-demo>
+              <svg class="icon play" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4z" />
+              </svg>
+              Watch the tour
+            </button>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Local web UI views">
+            <button
+              type="button"
+              class="tab-btn"
+              role="tab"
+              aria-selected="true"
+              data-ui-tab="fine-print"
+            >
+              Fine Print
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-ui-tab="storyteller"
+            >
+              Data Storyteller
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-ui-tab="commit-graph"
+            >
+              3D Commit Graph
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ui-tab="secrets">
+              Secret Leaks
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-ui-tab="detector"
+            >
+              AI Code Detector
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ui-tab="home">
+              Home
+            </button>
           </div>
 
-          <figure class="ui-figure">
-            <img
-              id="ui-screenshot"
-              class="ui-shot"
-              src="./images/ui-fine-print-light.webp"
-              alt="Fine Print view in margin showing extracted terms and highlighted contract clauses beside margin notes."
-              loading="lazy"
-            />
-            <figcaption class="ui-caption">
-              <span id="ui-caption">Every risky clause is underlined verbatim in the document beside its plain-English margin note and copyable pre-signing question.</span>
-              <code id="ui-url">http://127.0.0.1:8000/runs/fine-print</code>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <!-- Guarantees (Flat ruled table) -->
-      <section class="section band-surface" id="guarantees">
-        <div class="wrap">
-          <div class="section-header">
-            <h2 class="section-title">Why you can check its work.</h2>
-            <p class="section-sub">
-              Every guarantee is enforced in code so an agent never asks you to trust a quote, figure, or verdict you cannot trace back to its source.
-            </p>
-          </div>
-
-          <div class="guarantees">
-            <div class="g-row">
-              <h3 class="g-title">Code computes the numbers</h3>
-              <p class="g-body">
-                A model never invents a statistic or dollar figure. Data Storyteller computes every fact twice — in pandas and DuckDB SQL — and fails if they disagree. Fine Print rejects model drafts that introduce figures not found in the clause.
-              </p>
-              <div class="g-proof">
-                <div>pandas: 115286.00</div>
-                <div>duckdb: 115286.00</div>
-                <div class="accent-blue">match: verified (Δ = 0)</div>
-              </div>
-            </div>
-
-            <div class="g-row">
-              <h3 class="g-title">You make the judgement calls</h3>
-              <p class="g-body">
-                Are you the tenant or the landlord? Is <code>05/02/2026</code> May or February? Agents stop and ask you instead of guessing silently. Skip questions with <code>assume_defaults=true</code> and every unconfirmed choice stays flagged in red.
-              </p>
-              <div class="g-proof" data-tone="red">
-                <div>row 4: 05/02/2026 → 2026-05-02</div>
-                <div class="accent-red">assumed, not confirmed: month first</div>
-              </div>
-            </div>
-
-            <div class="g-row">
-              <h3 class="g-title">Strange repositories stay inert</h3>
-              <p class="g-body">
-                Point margin at any GitHub URL or local folder. Files are read as plain text and never executed, and git runs with hooks, fsmonitor, and credential helpers turned off.
-              </p>
-              <div class="g-proof">
-                <div>core.hooksPath=/dev/null</div>
-                <div>core.fsmonitor=false</div>
-                <div class="accent-blue">0 repository hooks executed</div>
-              </div>
-            </div>
-
-            <div class="g-row">
-              <h3 class="g-title">Your private files stay local</h3>
-              <p class="g-body">
-                Agents default to local Ollama (<code>qwen3.5:9b</code>) or run with no model at all. Emails, SSNs, phone numbers, and raw data rows are scrubbed before any optional hosted model call, and Secret Leaks never stores raw secrets.
-              </p>
-              <div class="g-proof">
-                <div>default: localhost:11434</div>
-                <div>pii: redacted before prompt</div>
-                <div class="accent-blue">0 raw rows or secrets stored</div>
-              </div>
+          <div class="ui-figure" id="preview" role="tabpanel">
+            <button class="enlarge" aria-label="Enlarge screenshot">
+              <img
+                id="ui-screenshot"
+                class="ui-shot"
+                src="./images/ui-fine-print-light.webp"
+                alt="Fine Print view in margin showing extracted terms and highlighted contract clauses beside margin notes."
+                loading="lazy"
+              />
+              <svg class="icon expand" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M14 4h6v6m0-6-7 7m-9 3v6h6m-6 0 7-7" />
+              </svg>
+            </button>
+            <div class="ui-caption">
+              <span id="ui-caption"
+                >Read a flagged clause alongside its explanation and a question to ask before
+                signing.</span
+              >
+              <button class="text-link" id="zoom">
+                Full size
+                <svg class="icon expand" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M14 4h6v6m0-6-7 7m-9 3v6h6m-6 0 7-7" />
+                </svg>
+              </button>
             </div>
           </div>
         </div>
       </section>
+      <dialog id="note" aria-label="Evidence">
+        <div class="dialog-bar">
+          <strong>Evidence</strong>
+          <button class="square" aria-label="Close evidence" data-close>
+            <svg class="icon close" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 5l14 14M5 19 19 5" />
+            </svg>
+          </button>
+        </div>
+      </dialog>
 
-      <!-- Agents Directory -->
-      <section class="section" id="agents">
+      <dialog id="viewer" aria-label="Full size screenshot">
+        <div class="dialog-bar">
+          <button class="square" data-step="-1" aria-label="Previous view">←</button>
+          <span id="view-name" aria-live="polite"></span>
+          <button class="square" data-step="1" aria-label="Next view">→</button>
+          <button class="square" aria-label="Close screenshot" data-close>
+            <svg class="icon close" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 5l14 14M5 19 19 5" />
+            </svg>
+          </button>
+        </div>
+        <div class="pan" tabindex="0" role="region" aria-label="Scroll to inspect screenshot">
+          <img alt="" />
+        </div>
+      </dialog>
+
+      <section class="section band" id="agents">
         <div class="wrap">
-          <div class="section-header">
-            <h2 class="section-title">Six agents. One package per job.</h2>
-            <p class="section-sub">
-              The Windows app bundles all of them out of the box. On the command line, install only what you need — the CLI, API, and web UI discover installed agents automatically.
-            </p>
+          <div class="section-head">
+            <h2>Meet the six agents.</h2>
+            <p>Install the tools you need, one package at a time.</p>
           </div>
-
           <div class="agents-list">
             <article class="agent-row">
               <div>
-                <h3 class="agent-name">Fine Print</h3>
+                <h3 class="agent-name">
+                  <svg class="icon contract" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M6 3h9l4 4v14H5V3h1m8 0v6h5M9 13h6m-6 4h4" />
+                  </svg>
+                  Fine Print
+                </h3>
                 <div class="agent-meta"><span class="live">PyPI</span> · PDF, DOCX, TXT, MD, HTML</div>
               </div>
               <p class="agent-desc">
-                Reads contracts, leases, job offers, NDAs, and policies locally, extracts dates and dollar amounts, puts plain-English notes beside verbatim quotes, flags missing protections, and exports a pre-signing checklist.
+                Spot renewal deadlines, broad transfers of ownership and open-ended revisions. Export a
+                checklist of questions to ask before signing.
               </p>
               <div class="agent-right">
                 <div class="agent-cmd">
-                  <code>pip install margin-cli margin-fine-print</code>
-                  <button type="button" class="copy-link" data-copy="pip install margin-cli margin-fine-print">Copy</button>
+                  <code id="install-1">pip install margin-cli margin-fine-print</code>
+                  <button type="button" class="copy-link" data-source="#install-1">Copy</button>
                 </div>
                 <div class="agent-links">
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin/blob/main/agents/fine_print/README.md" target="_blank" rel="noopener">Docs ↗</a>
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin-fine-print" target="_blank" rel="noopener">Mirror ↗</a>
+                  <a class="agent-doc" href="#workbench" data-example="fine-print">Try example ↑</a>
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin/blob/main/agents/fine_print/README.md"
+                    target="_blank"
+                    rel="noopener"
+                    >Docs ↗</a
+                  >
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin-fine-print"
+                    target="_blank"
+                    rel="noopener"
+                    >Mirror ↗</a
+                  >
                 </div>
               </div>
             </article>
 
             <article class="agent-row">
               <div>
-                <h3 class="agent-name">Data Storyteller</h3>
-                <div class="agent-meta"><span class="live">PyPI</span> · CSV, Excel, Parquet, SQLite</div>
+                <h3 class="agent-name">
+                  <svg class="icon chart" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M3 3v18h18M8 16v-5m5 5V6m5 10V9" />
+                  </svg>
+                  Data Storyteller
+                </h3>
+                <div class="agent-meta">
+                  <span class="live">PyPI</span> · CSV, Excel, Parquet, SQLite
+                </div>
               </div>
               <p class="agent-desc">
-                Cleans messy tables with cell-level accounting, computes every fact twice in pandas and DuckDB SQL, writes the story with SVG charts, supports interactive Data Chat, and exports clean Excel, HTML, or Power BI <code>.pbip</code> bundles.
+                Clean messy tables, check calculations in pandas and DuckDB, and export a report to
+                Excel, HTML or Power BI.
               </p>
               <div class="agent-right">
                 <div class="agent-cmd">
-                  <code>pip install margin-cli margin-data-storyteller</code>
-                  <button type="button" class="copy-link" data-copy="pip install margin-cli margin-data-storyteller">Copy</button>
+                  <code id="install-2">pip install margin-cli margin-data-storyteller</code>
+                  <button type="button" class="copy-link" data-source="#install-2">Copy</button>
                 </div>
                 <div class="agent-links">
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin/blob/main/agents/data_storyteller/README.md" target="_blank" rel="noopener">Docs ↗</a>
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin-data-storyteller" target="_blank" rel="noopener">Mirror ↗</a>
+                  <a class="agent-doc" href="#workbench" data-example="storyteller">Try example ↑</a>
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin/blob/main/agents/data_storyteller/README.md"
+                    target="_blank"
+                    rel="noopener"
+                    >Docs ↗</a
+                  >
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin-data-storyteller"
+                    target="_blank"
+                    rel="noopener"
+                    >Mirror ↗</a
+                  >
                 </div>
               </div>
             </article>
 
             <article class="agent-row">
               <div>
-                <h3 class="agent-name">Secret Leaks</h3>
+                <h3 class="agent-name">
+                  <svg class="icon shield" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5" />
+                  </svg>
+                  Secret Leaks
+                </h3>
                 <div class="agent-meta"><span class="live">PyPI</span> · No model required</div>
               </div>
               <p class="agent-desc">
-                Scans workspace files and git history for AWS, GitHub, GitLab, Slack, Stripe, OpenAI, Anthropic, PyPI, npm, Hugging Face, SendGrid, PEM, and database credentials — always masked, with SARIF, CSV, and HTML exports.
+                Find exposed credentials in working files and Git history. Compare redacted matches and
+                see which ones are still present.
               </p>
               <div class="agent-right">
                 <div class="agent-cmd">
-                  <code>pip install margin-cli margin-secret-leaks</code>
-                  <button type="button" class="copy-link" data-copy="pip install margin-cli margin-secret-leaks">Copy</button>
+                  <code id="install-3">pip install margin-cli margin-secret-leaks</code>
+                  <button type="button" class="copy-link" data-source="#install-3">Copy</button>
                 </div>
                 <div class="agent-links">
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin/blob/main/agents/secret_leaks/README.md" target="_blank" rel="noopener">Docs ↗</a>
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin-secret-leaks" target="_blank" rel="noopener">Mirror ↗</a>
+                  <a class="agent-doc" href="#workbench" data-example="secret-leaks">Try example ↑</a>
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin/blob/main/agents/secret_leaks/README.md"
+                    target="_blank"
+                    rel="noopener"
+                    >Docs ↗</a
+                  >
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin-secret-leaks"
+                    target="_blank"
+                    rel="noopener"
+                    >Mirror ↗</a
+                  >
                 </div>
               </div>
             </article>
 
             <article class="agent-row">
               <div>
-                <h3 class="agent-name">Commit Graph</h3>
+                <h3 class="agent-name">
+                  <svg class="icon graph" aria-hidden="true" viewBox="0 0 24 24">
+                    <path
+                      d="M6 8v8m0 0a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0-14a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm12 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm0 6q0 9-9 9"
+                    />
+                  </svg>
+                  Commit Graph
+                </h3>
                 <div class="agent-meta"><span class="live">PyPI</span> · 2D SVG &amp; 3D WebGL</div>
               </div>
               <p class="agent-desc">
-                Draws a repository's history as a readable ink-lane tree and interactive 3D commit graph, grouping evolution into chapters, hotspots, file couplings, and margin notes beside commits.
+                Replay a repository’s history and explore which files change together in 2D or 3D.
               </p>
               <div class="agent-right">
                 <div class="agent-cmd">
-                  <code>pip install margin-cli margin-commit-graph</code>
-                  <button type="button" class="copy-link" data-copy="pip install margin-cli margin-commit-graph">Copy</button>
+                  <code id="install-4">pip install margin-cli margin-commit-graph</code>
+                  <button type="button" class="copy-link" data-source="#install-4">Copy</button>
                 </div>
                 <div class="agent-links">
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin/blob/main/agents/commit_graph/README.md" target="_blank" rel="noopener">Docs ↗</a>
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin-commit-graph" target="_blank" rel="noopener">Mirror ↗</a>
+                  <a class="agent-doc" href="#workbench" data-example="commit-graph">Try example ↑</a>
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin/blob/main/agents/commit_graph/README.md"
+                    target="_blank"
+                    rel="noopener"
+                    >Docs ↗</a
+                  >
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin-commit-graph"
+                    target="_blank"
+                    rel="noopener"
+                    >Mirror ↗</a
+                  >
                 </div>
               </div>
             </article>
 
             <article class="agent-row">
               <div>
-                <h3 class="agent-name">AI Code Detector</h3>
+                <h3 class="agent-name">
+                  <svg class="icon code" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
+                  </svg>
+                  AI Code Detector
+                </h3>
                 <div class="agent-meta"><span class="live">PyPI</span> · GitHub URL or local path</div>
               </div>
               <p class="agent-desc">
-                Estimates how likely a codebase or PR diff was written with AI assistance as a plausible range with confidence reasons, folder rollups, and verbatim quoted lines for and against.
+                Inspect code patterns and repository history for signs of AI assistance. Treat the
+                estimate as a clue, never proof of authorship.
               </p>
               <div class="agent-right">
                 <div class="agent-cmd">
-                  <code>pip install margin-cli margin-ai-code-detector</code>
-                  <button type="button" class="copy-link" data-copy="pip install margin-cli margin-ai-code-detector">Copy</button>
+                  <code id="install-5">pip install margin-cli margin-ai-code-detector</code>
+                  <button type="button" class="copy-link" data-source="#install-5">Copy</button>
                 </div>
                 <div class="agent-links">
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin/blob/main/agents/ai_code_detector/README.md" target="_blank" rel="noopener">Docs ↗</a>
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin-ai-code-detector" target="_blank" rel="noopener">Mirror ↗</a>
+                  <a class="agent-doc" href="#workbench" data-example="detector">Try example ↑</a>
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin/blob/main/agents/ai_code_detector/README.md"
+                    target="_blank"
+                    rel="noopener"
+                    >Docs ↗</a
+                  >
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin-ai-code-detector"
+                    target="_blank"
+                    rel="noopener"
+                    >Mirror ↗</a
+                  >
                 </div>
               </div>
             </article>
 
             <article class="agent-row">
               <div>
-                <h3 class="agent-name">Echo</h3>
-                <div class="agent-meta"><span class="live">Ready</span> · Starter template</div>
+                <h3 class="agent-name">
+                  <svg class="icon echo" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 10v4m4-8v12m4-15v18m4-13v8m4-6v4" />
+                  </svg>
+                  Echo
+                </h3>
+                <div class="agent-meta">
+                  <span class="live">Source checkout</span> · Starter template
+                </div>
               </div>
               <p class="agent-desc">
-                Repeats what you give it. Included as a smoke test for the CLI, API, and web UI — and as the reference template to copy when writing your own agent.
+                Test a new installation with a simple message or use this agent as a template for your
+                own.
               </p>
               <div class="agent-right">
                 <div class="agent-cmd">
-                  <code>margin run echo "hello" --set repeat=2</code>
-                  <button type="button" class="copy-link" data-copy='margin run echo "hello" --set repeat=2'>Copy</button>
+                  <code id="install-6">uv run margin run echo "hello" --set repeat=2</code>
+                  <button type="button" class="copy-link" data-source="#install-6">Copy</button>
                 </div>
                 <div class="agent-links">
-                  <a class="agent-doc" href="https://github.com/Waddah0-0/margin/blob/main/docs/writing-an-agent.md" target="_blank" rel="noopener">Write your own ↗</a>
+                  <a
+                    class="agent-doc"
+                    href="https://github.com/Waddah0-0/margin/blob/main/docs/writing-an-agent.md"
+                    target="_blank"
+                    rel="noopener"
+                    >Write your own ↗</a
+                  >
                 </div>
               </div>
             </article>
@@ -953,88 +1126,162 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
         </div>
       </section>
 
-      <!-- Ways to Run -->
-      <section class="section band-surface" id="run">
+      <section class="section" id="run">
         <div class="wrap">
-          <div class="section-header">
-            <h2 class="section-title">Windows app, terminal, browser, or Python.</h2>
-            <p class="section-sub">
-              Every interface talks to the same agent registry. Reports write to stdout and logs write to stderr so CLI output is always safe to pipe.
-            </p>
+          <div class="section-head">
+            <h2>Run margin locally.</h2>
+            <p>Get the desktop app or use Python 3.11 or later.</p>
           </div>
-
+          <noscript
+            ><p>
+              <a href="https://github.com/Waddah0-0/margin#ways-to-run-it"
+                >See all installation options on GitHub ↗</a
+              >
+            </p></noscript
+          >
           <div class="run-grid">
             <div class="run-rail" role="tablist" aria-label="Ways to run margin">
-              <button type="button" class="run-item" role="tab" aria-selected="true" data-run-tab="windows">
+              <button
+                type="button"
+                class="run-item"
+                role="tab"
+                aria-selected="true"
+                data-run-tab="windows"
+              >
                 <span class="run-item-name">Windows desktop app</span>
-                <span class="run-item-sub">Standalone installer, auto-updates</span>
+                <span class="run-item-sub">No Python install needed</span>
               </button>
               <button type="button" class="run-item" role="tab" aria-selected="false" data-run-tab="cli">
                 <span class="run-item-name">Terminal</span>
-                <span class="run-item-sub">Pipeable stdout, JSON &amp; Markdown</span>
+                <span class="run-item-sub">JSON and Markdown reports</span>
               </button>
               <button type="button" class="run-item" role="tab" aria-selected="false" data-run-tab="web">
                 <span class="run-item-name">Web UI &amp; HTTP API</span>
-                <span class="run-item-sub">Local forms and OpenAPI /docs</span>
+                <span class="run-item-sub">Forms and API documentation</span>
               </button>
-              <button type="button" class="run-item" role="tab" aria-selected="false" data-run-tab="docker">
+              <button
+                type="button"
+                class="run-item"
+                role="tab"
+                aria-selected="false"
+                data-run-tab="docker"
+              >
                 <span class="run-item-name">Docker</span>
-                <span class="run-item-sub">Single container + local Ollama</span>
+                <span class="run-item-sub">Run with Docker Compose</span>
               </button>
-              <button type="button" class="run-item" role="tab" aria-selected="false" data-run-tab="python">
+              <button
+                type="button"
+                class="run-item"
+                role="tab"
+                aria-selected="false"
+                data-run-tab="python"
+              >
                 <span class="run-item-name">From Python</span>
                 <span class="run-item-sub">Typed async API</span>
               </button>
-              <button type="button" class="run-item" role="tab" aria-selected="false" data-run-tab="custom">
+              <button
+                type="button"
+                class="run-item"
+                role="tab"
+                aria-selected="false"
+                data-run-tab="custom"
+              >
                 <span class="run-item-name">Write your own</span>
-                <span class="run-item-sub">One class, auto CLI &amp; UI</span>
+                <span class="run-item-sub">Build a custom agent</span>
               </button>
             </div>
 
-            <div class="code-surface">
-              <div class="code-surface-head">
-                <span id="run-filename">windows desktop app</span>
-                <button type="button" class="copy-link" id="run-copy-btn" data-copy="">Copy</button>
+            <div class="code-surface" id="instructions" role="tabpanel">
+              <div id="windows-install">
+                <h3>Windows 10 or 11</h3>
+                <p>
+                  Download the x64 installer, run it and open margin from the Start menu. Python and the
+                  agents are included.
+                </p>
+                <a
+                  class="btn"
+                  href="https://github.com/Waddah0-0/margin/releases/latest"
+                  data-windows-download
+                  >Download for Windows ↓</a
+                >
+                <p>
+                  <a href="https://github.com/Waddah0-0/margin/releases/latest"
+                    >Release notes and checksums ↗</a
+                  >
+                </p>
               </div>
-              <pre><code id="run-code"></code></pre>
-              <div class="code-surface-note" id="run-note"></div>
+              <div id="run-script" hidden>
+                <div class="code-surface-head">
+                  <span id="run-filename">windows desktop app</span>
+                  <button type="button" class="copy-link" id="run-copy-btn" data-source="#run-code">
+                    Copy
+                  </button>
+                </div>
+                <pre><code id="run-code"></code></pre>
+                <div class="code-surface-note" id="run-note"></div>
+                <a
+                  class="agent-doc"
+                  id="custom-doc"
+                  href="https://github.com/Waddah0-0/margin/blob/main/docs/writing-an-agent.md"
+                  >Read the agent guide ↗</a
+                >
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Closing CTA -->
-      <section class="wrap closing">
-        <h2>Start with one document, spreadsheet, or repository.</h2>
-        <div class="hero-actions">
-          <a
-            class="btn btn-primary"
-            href="https://github.com/Waddah0-0/margin/releases/latest"
-            target="_blank"
-            rel="noopener"
-            data-windows-download
-          >
-            <svg class="btn-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <rect x="1" y="1" width="6.2" height="6.2" rx="0.6"></rect>
-              <rect x="8.8" y="1" width="6.2" height="6.2" rx="0.6"></rect>
-              <rect x="1" y="8.8" width="6.2" height="6.2" rx="0.6"></rect>
-              <rect x="8.8" y="8.8" width="6.2" height="6.2" rx="0.6"></rect>
-            </svg>
-            <span>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost" href="https://github.com/Waddah0-0/margin" target="_blank" rel="noopener">
-            View on GitHub <span aria-hidden="true">↗</span>
-          </a>
+      <section class="section band" id="guarantees">
+        <div class="wrap faq">
+          <h2>Common questions.</h2>
+          <div>
+            <details>
+              <summary>Do my files leave my computer?</summary>
+              <p>
+                With a local model or no model, the analysis runs on your machine. If you choose a hosted
+                provider, the text sent to that model leaves your computer. Use local settings for
+                private material.
+              </p>
+            </details>
+            <details>
+              <summary>Do I need a model or an API key?</summary>
+              <p>
+                You can start without either. For example, Secret Leaks scans files and Git history with
+                code. To add model-written explanations, connect a local server such as Ollama or
+                configure a hosted provider in Settings.
+              </p>
+            </details>
+            <details>
+              <summary>How can I check an answer?</summary>
+              <p>
+                Follow a finding to its source. Fine Print quotes the clause it flagged. Data Storyteller
+                shows how it calculated a figure and checks it with a second calculation. If a date could
+                mean May 2 or February 5, you can choose how to read it.
+              </p>
+            </details>
+            <details>
+              <summary>Will margin run the code it scans?</summary>
+              <p>
+                The built-in repository agents read files as text. They don’t install the project’s
+                dependencies or run its scripts. Only install custom agents you trust, since they run as
+                Python code.
+                <a href="https://github.com/Waddah0-0/margin/blob/main/docs/security.md"
+                  >Read the security model ↗</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>Can I use margin on macOS or Linux?</summary>
+              <p>
+                Yes. Use the <a href="#run" data-terminal>terminal instructions</a>, start the local web
+                app, or use Docker. The standalone installer is for Windows.
+              </p>
+            </details>
+          </div>
         </div>
-        <p class="closing-meta">
-          <span data-windows-meta>Windows 10/11 (x64) · Standalone installer</span>
-          <span class="closing-sep" aria-hidden="true">·</span>
-          <a href="https://github.com/Waddah0-0/margin/blob/main/docs/writing-an-agent.md" target="_blank" rel="noopener">Write an agent ↗</a>
-        </p>
       </section>
     </main>
 
-    <!-- Big Architectural Editorial Footer -->
     <footer class="footer-big">
       <div class="wrap">
         <div class="footer-grid">
@@ -1043,9 +1290,7 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
               <img class="brand-mark" src="./images/mark.svg" width="24" height="24" alt="" />
               <span>margin</span>
             </a>
-            <p class="footer-tagline">
-              Local AI agents that return the answer beside every quote, formula, file, or commit behind it. Open source under the MIT license.
-            </p>
+            <p class="footer-tagline">AI agents that show their work.</p>
             <div class="footer-cta-row">
               <a
                 class="footer-dl-link"
@@ -1056,52 +1301,182 @@ agents/data_storyteller/src/data_storyteller/report.py</pre>
               >
                 Download for Windows ↗
               </a>
-              <span class="footer-ver" data-windows-meta>Windows 10/11 (x64)</span>
+              <span class="footer-ver" data-windows-meta>Windows 10/11 · x64</span>
             </div>
           </div>
 
           <div class="footer-col">
             <h3 class="footer-heading">Agents</h3>
             <ul>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/agents/fine_print/README.md" target="_blank" rel="noopener">Fine Print</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/agents/data_storyteller/README.md" target="_blank" rel="noopener">Data Storyteller</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/agents/secret_leaks/README.md" target="_blank" rel="noopener">Secret Leaks</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/agents/commit_graph/README.md" target="_blank" rel="noopener">Commit Graph</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/agents/ai_code_detector/README.md" target="_blank" rel="noopener">AI Code Detector</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/agents/echo/README.md" target="_blank" rel="noopener">Echo starter</a></li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/agents/fine_print/README.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Fine Print</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/agents/data_storyteller/README.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Data Storyteller</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/agents/secret_leaks/README.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Secret Leaks</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/agents/commit_graph/README.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Commit Graph</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/agents/ai_code_detector/README.md"
+                  target="_blank"
+                  rel="noopener"
+                  >AI Code Detector</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/agents/echo/README.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Echo starter</a
+                >
+              </li>
             </ul>
           </div>
 
           <div class="footer-col">
             <h3 class="footer-heading">Documentation</h3>
             <ul>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/docs/writing-an-agent.md" target="_blank" rel="noopener">Writing an agent</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/docs/security.md" target="_blank" rel="noopener">Security model</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/docs/methodology.md" target="_blank" rel="noopener">Detector methodology</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/docs/releasing.md" target="_blank" rel="noopener">Releasing</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/packages/cli/README.md" target="_blank" rel="noopener">CLI reference</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/packages/api/README.md" target="_blank" rel="noopener">HTTP API &amp; Web UI</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/desktop/README.md" target="_blank" rel="noopener">Windows desktop app</a></li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/docs/writing-an-agent.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Writing an agent</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/docs/security.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Security model</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/docs/methodology.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Detector methodology</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/docs/releasing.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Releasing</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/packages/cli/README.md"
+                  target="_blank"
+                  rel="noopener"
+                  >CLI reference</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/packages/api/README.md"
+                  target="_blank"
+                  rel="noopener"
+                  >HTTP API &amp; Web UI</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/desktop/README.md"
+                  target="_blank"
+                  rel="noopener"
+                  >Windows desktop app</a
+                >
+              </li>
             </ul>
           </div>
 
           <div class="footer-col">
-            <h3 class="footer-heading">Packages &amp; Project</h3>
+            <h3 class="footer-heading">Project</h3>
             <ul>
-              <li><a href="https://github.com/Waddah0-0/margin" target="_blank" rel="noopener">GitHub repository</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/releases" target="_blank" rel="noopener">Releases &amp; changelogs</a></li>
-              <li><a href="https://pypi.org/project/margin-cli/" target="_blank" rel="noopener">PyPI · margin-cli</a></li>
-              <li><a href="https://pypi.org/project/margin-api/" target="_blank" rel="noopener">PyPI · margin-api</a></li>
-              <li><a href="https://pypi.org/project/margin-fine-print/" target="_blank" rel="noopener">PyPI · margin-fine-print</a></li>
-              <li><a href="https://pypi.org/project/margin-secret-leaks/" target="_blank" rel="noopener">PyPI · margin-secret-leaks</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/issues" target="_blank" rel="noopener">Open an issue</a></li>
-              <li><a href="https://github.com/Waddah0-0/margin/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></li>
+              <li>
+                <a href="https://github.com/Waddah0-0/margin" target="_blank" rel="noopener"
+                  >GitHub repository</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/Waddah0-0/margin/releases" target="_blank" rel="noopener"
+                  >Releases &amp; changelogs</a
+                >
+              </li>
+              <li>
+                <a href="https://pypi.org/project/margin-cli/" target="_blank" rel="noopener"
+                  >PyPI · margin-cli</a
+                >
+              </li>
+              <li>
+                <a href="https://pypi.org/project/margin-api/" target="_blank" rel="noopener"
+                  >PyPI · margin-api</a
+                >
+              </li>
+              <li>
+                <a href="https://pypi.org/project/margin-fine-print/" target="_blank" rel="noopener"
+                  >PyPI · margin-fine-print</a
+                >
+              </li>
+              <li>
+                <a href="https://pypi.org/project/margin-secret-leaks/" target="_blank" rel="noopener"
+                  >PyPI · margin-secret-leaks</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/Waddah0-0/margin/issues" target="_blank" rel="noopener"
+                  >Open an issue</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Waddah0-0/margin/blob/main/LICENSE"
+                  target="_blank"
+                  rel="noopener"
+                  >MIT License</a
+                >
+              </li>
             </ul>
           </div>
         </div>
 
         <div class="footer-bottom">
-          <span class="footer-note">Built by <a href="https://github.com/Waddah0-0" target="_blank" rel="noopener">Waddah Ali</a> · Runs locally, no telemetry, no account required.</span>
+          <span class="footer-note"
+            >Built by
+            <a href="https://github.com/Waddah0-0" target="_blank" rel="noopener">Waddah Ali</a> · Open
+            source under the MIT license.</span
+          >
           <a class="footer-top-link" href="#top">Back to top ↑</a>
         </div>
       </div>
