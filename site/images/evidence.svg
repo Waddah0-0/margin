@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 490" fill="none" stroke="#171717" stroke-linecap="round" stroke-linejoin="round">
+  <title>A magnifying glass picks out a notice period in a contract</title>
+  <defs>
+    <pattern id="shade" width="4" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M1 0v5" stroke-width="1.2"/>
+    </pattern>
+    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r=".83" fill="#171717" stroke="none"/>
+    </pattern>
+    <pattern id="lines" width="23" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 3h15m3 0h5M0 5h6m4 0h9m2 0h2" stroke-width=".9"/>
+    </pattern>
+    <path id="sheet" d="M0 0Q114 1 228 0l-1 296Q94 294 1 296Z"/>
+    <g id="paper">
+      <use href="#sheet" x="4" y="5" fill="url(#shade)"/>
+      <use href="#sheet" fill="#fff" stroke-width="2.2"/>
+    </g>
+    <g id="star" fill="#171717" stroke="none">
+      <path d="M0-15Q1-1 11 0 1 1 0 16-1 1-11 0-1-1 0-15"/>
+    </g>
+  </defs>
+  <!-- Revenue sheet -->
+  <g transform="translate(35 172) rotate(-18)">
+    <use href="#paper"/>
+    <path d="M22 24h87m-87 6h55" stroke-width="3"/>
+    <path d="M23 55h172v90H23zm0 23h172M23 99h172M23 122h172" stroke-width=".8"/>
+    <path d="M32 145v-27h13v27m27 0V94h13v51m28 0V82h13v63" fill="url(#shade)" stroke-width="1.6"/>
+    <path d="M52 145v-45h13v45m28 0v-33h13v33m27 0V68h13v77" fill="#171717"/>
+    <path d="M22 94q38-10 49-27l22 8 44-29m-11 2 11-3-3 11" stroke="#ed422c" stroke-width="3"/>
+    <path d="M23 167h168v31H23zm0 51h164v22H23zm0 30h48v9H23z" fill="url(#lines)" stroke="none"/>
+    <path d="M19 214q-15 10-1 27m-5-18-4 11" stroke="#ed422c" stroke-width="2.4"/>
+  </g>
+  <!-- Repository history -->
+  <g transform="translate(298 37) rotate(13)">
+    <use href="#paper"/>
+    <path d="M131 28h72m-41 6h41" stroke-width="3"/>
+    <g stroke-width="2.2">
+      <path d="M194 55v185m0-150c0 22-27 9-27 32v42c0 24 27 8 27 32"/>
+      <path d="M194 55v36" stroke="#ed422c"/>
+      <g fill="#fff">
+        <circle cx="194" cy="55" r="5" stroke="#ed422c"/>
+        <circle cx="194" cy="90" r="5"/><circle cx="194" cy="126" r="5"/>
+        <circle cx="194" cy="161" r="5"/><circle cx="194" cy="196" r="5"/>
+        <circle cx="167" cy="123" r="5"/><circle cx="167" cy="157" r="5"/>
+      </g>
+    </g>
+    <path d="M182 55h-43m43 35h-56m27 34H87m66 34H73" stroke-width="3"/>
+    <path d="M221 0v294" stroke-width=".7"/>
+  </g>
+  <!-- Marked contract -->
+  <g transform="translate(140 85) rotate(-6)">
+    <g transform="scale(1.22 1.2)"><use href="#paper"/></g>
+    <path d="M36 1v352" stroke="#ed422c" stroke-width="1.4"/>
+    <path d="M40 1v352" stroke="#ed422c" stroke-width=".6"/>
+    <text x="56" y="62" font-family="Georgia,serif" font-size="27" font-weight="bold" fill="#171717" stroke="none">Agreement</text>
+    <path d="M56 79h197M56 82h197"/>
+    <path d="M56 99h195v28H56zm0 31h109v7H56zm0 36h180v43H56zm0 48h98v6H56zm0 39h188v27H56z" fill="url(#lines)" stroke="none"/>
+    <path d="M57 153h68m-68 87h59" stroke-width="3"/>
+    <path d="M58 322h70m22 0h98M58 328h36m56 0h24"/>
+    <path d="M55 315q49-41 21-11t8 4q24-20 18-10l-8 14q25-17 36-9l-25 6 36-2" stroke-width="1.6"/>
+    <path d="M10 116l8 9 13-20M11 265l6 8 13-19m22-134q55-3 96 1" stroke="#ed422c" stroke-width="3.4"/>
+    <path d="M220 23v25c0 19 26 19 26 0v-56c0-14-19-15-19-1v52c0 9 11 9 11 0V13" stroke-width="4"/>
+    <path d="M220 23v25c0 19 26 19 26 0v-56c0-14-19-15-19-1v52c0 9 11 9 11 0V13" stroke="white" stroke-width="1.2"/>
+  </g>
+  <!-- Magnifier, turned handle and knurled collar -->
+  <g transform="translate(340 247) rotate(41)">
+    <path d="M90-12h46v24H90z" fill="#171717" stroke-width="2"/>
+    <path d="M100-7h30m-30 3h30" stroke="#fff" stroke-width="1.5"/>
+    <path d="M138-14q13 5 26 2l125-7c25-1 26 39 0 38l-125-7q-15-3-26 3z" fill="#171717" stroke-width="3"/>
+    <path d="M150-8l136-7q11 0 14 10-6-7-15-6l-117 6zm18 6 105-6-39 4z" fill="white" stroke="none"/>
+    <path d="M161 7l118 6m9-30q-14 15 0 34m-3-34q-13 14 0 34" stroke="white"/>
+    <path d="M122-17h26v34h-26q-7-16 0-34" fill="white" stroke-width="2.4"/>
+    <path d="M124-16v32m6-32v32m10-32v32m4-32v32" stroke-width="1.7"/>
+    <path d="M121-2h26v16h-26z" fill="url(#shade)"/>
+  </g>
+  <g transform="translate(340 247)">
+    <circle cy="5" r="106" fill="#171717" stroke-width="3"/>
+    <circle r="106" fill="white" stroke-width="3"/>
+    <circle r="102" fill="url(#shade)" stroke-width="1.5"/>
+    <circle r="96" fill="#fff" stroke-width="5"/>
+    <circle r="91" stroke-width="1.5"/>
+    <path d="M-85 10a87 87 0 0 1 92-96Q-62-72-85 10M85 0a86 86 0 0 1-79 86Q76 64 85 0" fill="url(#dots)" stroke="none"/>
+    <g transform="rotate(-6)">
+      <path d="M-48-53h83m-92 9h66m9 0h33M-51 48h32m9 0h62m-92 10H8m9 0h18" stroke-width="3"/>
+      <text y="11" text-anchor="middle" font-family="Georgia,serif" font-size="38" font-weight="bold" fill="#171717" stroke="none">60 days</text>
+      <path d="M46-23C-23-44-85-23-80 5s115 34 151 12c31-19-10-52-82-49M-67 28Q-8 19 64 27" stroke="#ed422c" stroke-width="3.8"/>
+    </g>
+  </g>
+  <!-- Pen strokes -->
+  <g stroke="#ed422c" stroke-width="3.5">
+    <path d="M80 61l19 31m8-41 3 30M56 91l31 13"/>
+    <path d="M541 188c64 105-22 75 4 52 22-18 42 55-46 65l16-16m-16 16 22 11"/>
+  </g>
+  <use href="#star" x="550" y="111"/>
+  <use href="#star" x="67" y="370"/>
+  <use href="#star" transform="translate(579 143) scale(.55)"/>
+  <use href="#star" transform="translate(42 344) scale(.5)"/>
+  <use href="#star" transform="translate(272 36) scale(.6)"/>
+</svg>
