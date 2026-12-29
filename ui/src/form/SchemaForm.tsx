@@ -1,6 +1,6 @@
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { type AgentInfo, ApiError, api, call } from "../api/client";
+import { type AgentInfo, ApiError, startRun } from "../api/client";
 import { Block } from "../components/Block";
 import { Button } from "../components/Button";
 import { CopyButton } from "../components/CopyButton";
@@ -17,21 +17,6 @@ import {
   fieldsFromSchema,
   initialValues,
 } from "./schema";
-
-export async function startRun(
-  agentId: string,
-  payload: Record<string, unknown>,
-  llm?: RunModel | null,
-): Promise<string> {
-  const query = llm ? { provider: llm.provider, model: llm.model || undefined } : undefined;
-  const created = await call(
-    api.POST("/agents/{agent_id}/runs", {
-      params: { path: { agent_id: agentId }, query },
-      body: payload,
-    }),
-  );
-  return created.run_id;
-}
 
 /** The input form for any agent, generated from its JSON schema. */
 export function SchemaForm({
@@ -53,6 +38,7 @@ export function SchemaForm({
     const draft = loadDraft(agent.id);
     return draft ? { ...defaults, ...draft.values } : defaults;
   });
+  const [revision, setRevision] = useState(0);
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string>();
@@ -73,7 +59,8 @@ export function SchemaForm({
   const shownErrors = touched ? errors : {};
   const main = fields.filter((f) => f.primary || f.required || f.prominent);
   const extra = fields.filter((f) => !f.primary && !f.required && !f.prominent);
-  const changedExtra = extra.filter((f) => f.name in payload).length;
+  const changedExtra = extra.filter((f) => f.name in payload || f.name in errors).length;
+  const more = useRef<HTMLDetailsElement>(null);
   const command = cliCommand(agent.id, fields, payload, runModel);
 
   const set = (name: string) => (value: FormValue) => {
@@ -83,9 +70,17 @@ export function SchemaForm({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (disabledReason) return;
+    if (submitting || disabledReason) return;
     setTouched(true);
-    if (Object.keys(errors).length) return;
+    if (Object.keys(errors).length) {
+      if (more.current && extra.some((field) => field.name in errors)) more.current.open = true;
+      requestAnimationFrame(() => {
+        const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        invalid?.focus();
+        invalid?.scrollIntoView?.({ block: "center" });
+      });
+      return;
+    }
     setSubmitting(true);
     setServerError(undefined);
     try {
@@ -106,6 +101,7 @@ export function SchemaForm({
 
   const reset = () => {
     clearDraft(agent.id);
+    setRevision((current) => current + 1);
     setValues(defaults);
     setRunModel(null);
     setTouched(false);
@@ -119,7 +115,9 @@ export function SchemaForm({
           <div className={styles.fields}>
             {main.map((field, i) => (
               <FieldInput
-                key={field.name}
+                key={
+                  field.kind === "file" || field.kind === "list" ? `${field.name}-${revision}` : field.name
+                }
                 field={field}
                 value={values[field.name] ?? null}
                 error={shownErrors[field.name]}
@@ -137,7 +135,7 @@ export function SchemaForm({
           count={extra.length}
           note={changedExtra ? `${changedExtra} changed` : "All at their defaults"}
         >
-          <details className={styles.more} open={changedExtra > 0 || undefined}>
+          <details ref={more} className={styles.more} open={changedExtra > 0 || undefined}>
             <summary className={styles.summary}>
               <Icon name="chevronRight" size={14} className={styles.chevron} />
               <span>More options</span>
@@ -145,7 +143,9 @@ export function SchemaForm({
             <div className={`${styles.fields} ${styles.extra}`}>
               {extra.map((field) => (
                 <FieldInput
-                  key={field.name}
+                  key={
+                    field.kind === "file" || field.kind === "list" ? `${field.name}-${revision}` : field.name
+                  }
                   field={field}
                   value={values[field.name] ?? null}
                   error={shownErrors[field.name]}
@@ -159,7 +159,7 @@ export function SchemaForm({
 
       {agent.uses_llm && (
         <Block label="Model">
-          <ModelChoice value={runModel} onChange={chooseModel} />
+          <ModelChoice key={revision} value={runModel} onChange={chooseModel} />
         </Block>
       )}
 
@@ -180,6 +180,9 @@ export function SchemaForm({
           >
             {submitting ? "Starting" : "Run"}
           </Button>
+          <span className={styles.shortcut}>
+            <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
+          </span>
           <Button variant="text" onClick={reset} disabled={submitting}>
             Reset
           </Button>

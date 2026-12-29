@@ -1,15 +1,17 @@
 /**
  * Quick-jump command palette (Ctrl+K): jump to any agent, recent run, page, or theme
- * toggle without reaching for the mouse. Styled in the margin aesthetic: 2px corners,
- * hairline rules, zero decoration.
+ * toggle without reaching for the mouse.
  */
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAgents, useRuns } from "../api/hooks";
+import { shortId } from "../lib/format";
 import { clearSection } from "../lib/navigation";
+import { agentDisplay } from "./agentDisplay";
 import styles from "./CommandPalette.module.css";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
+import { runLook } from "./StatusChip";
 
 interface CommandItem {
   id: string;
@@ -20,29 +22,21 @@ interface CommandItem {
   run: () => void;
 }
 
-export function CommandPalette({
-  open,
-  onClose,
-  onCycleTheme,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onCycleTheme: () => void;
-}) {
+export function CommandPalette({ onClose, onCycleTheme }: { onClose: () => void; onCycleTheme: () => void }) {
   const navigate = useNavigate();
   const agents = useAgents();
-  const runs = useRuns();
+  const runs = useRuns(6);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const selected = useRef<HTMLButtonElement>(null);
+  const listId = useId();
 
-  useEffect(() => {
-    if (open) {
-      setQuery("");
-      setActive(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
-  }, [open]);
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
 
   const items = useMemo<CommandItem[]>(() => {
     const go = (to: string, clear?: "agents" | "runs") => () => {
@@ -58,7 +52,7 @@ export function CommandPalette({
         group: "Agents",
         label: agent.name,
         detail: agent.id,
-        icon: "play",
+        icon: agentDisplay(agent).icon,
         run: go(`/agents/${agent.id}`),
       });
     }
@@ -109,13 +103,14 @@ export function CommandPalette({
       },
     );
 
-    for (const run of (runs.data ?? []).slice(0, 6)) {
-      const target = Object.values(run.input ?? {}).find((v) => typeof v === "string");
+    for (const run of runs.data ?? []) {
+      const agent = agents.data?.agents.find((a) => a.id === run.agent_id);
+      const target = agent?.primary_input ? run.input?.[agent.primary_input] : undefined;
       list.push({
         id: `run:${run.run_id}`,
         group: "Recent runs",
-        label: `${run.agent_id}${target ? ` · ${String(target)}` : ""}`,
-        detail: run.status,
+        label: `${agent?.name ?? run.agent_id} · ${typeof target === "string" ? target : shortId(run.run_id)}`,
+        detail: `${runLook(run).label} · ${shortId(run.run_id)}`,
         icon: "history",
         run: go(`/runs/${run.run_id}`),
       });
@@ -129,14 +124,20 @@ export function CommandPalette({
     return items.filter(
       (item) =>
         item.label.toLowerCase().includes(q) ||
+        item.id.toLowerCase().includes(q) ||
         (item.detail?.toLowerCase().includes(q) ?? false) ||
         item.group.toLowerCase().includes(q),
     );
   }, [items, query]);
 
-  if (!open) return null;
+  const index = active < filtered.length ? active : 0;
+  const activeId = filtered[index]?.id;
+  useLayoutEffect(() => {
+    if (activeId) selected.current?.scrollIntoView({ block: "nearest" });
+  }, [activeId]);
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Escape") {
       e.preventDefault();
       onClose();
@@ -148,66 +149,70 @@ export function CommandPalette({
       setActive((i) => (filtered.length ? (i - 1 + filtered.length) % filtered.length : 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      filtered[active]?.run();
+      filtered[index]?.run();
     }
   };
 
   return (
-    <div className={styles.backdrop}>
-      <button
-        type="button"
-        className={styles.scrim}
-        aria-label="Close quick jump"
-        tabIndex={-1}
-        onClick={onClose}
-      />
-      <div
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Quick jump"
-        onKeyDown={onKeyDown}
-      >
-        <div className={styles.searchRow}>
-          <Icon name="search" size={16} className={styles.searchIcon} />
-          <input
-            ref={inputRef}
-            className={styles.input}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setActive(0);
-            }}
-            placeholder="Jump to an agent, run, or page…"
-            aria-label="Jump to an agent, run, or page"
-            spellCheck={false}
-          />
-          <kbd className={styles.kbd}>Esc</kbd>
-        </div>
-        <div className={styles.list} role="listbox">
-          {filtered.length === 0 ? (
-            <p className={styles.empty}>No matches for “{query}”.</p>
-          ) : (
-            filtered.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                role="option"
-                aria-selected={idx === active}
-                className={styles.item}
-                data-active={idx === active || undefined}
-                onMouseEnter={() => setActive(idx)}
-                onClick={item.run}
-              >
-                <span className={styles.group}>{item.group}</span>
-                <Icon name={item.icon} size={14} className={styles.itemIcon} />
-                <span className={styles.label}>{item.label}</span>
-                {item.detail && <span className={styles.detail}>{item.detail}</span>}
-              </button>
-            ))
-          )}
-        </div>
+    <dialog
+      ref={dialog}
+      className={styles.dialog}
+      aria-label="Quick jump"
+      onCancel={onClose}
+      onPointerDown={(event) => {
+        if (event.target === dialog.current) onClose();
+      }}
+    >
+      <div className={styles.searchRow}>
+        <Icon name="search" size={16} className={styles.searchIcon} />
+        <input
+          autoFocus
+          role="combobox"
+          onKeyDown={onKeyDown}
+          aria-autocomplete="list"
+          aria-controls={listId}
+          aria-expanded="true"
+          aria-activedescendant={activeId ? `${listId}-${index}` : undefined}
+          className={styles.input}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
+          }}
+          placeholder="Jump to an agent, run, or page…"
+          aria-label="Jump to an agent, run, or page"
+          spellCheck={false}
+        />
+        <button type="button" className={styles.kbd} onClick={onClose} aria-label="Close quick jump">
+          Esc
+        </button>
       </div>
-    </div>
+      <div className={styles.list} role="listbox" id={listId} aria-label="Commands">
+        {filtered.length === 0 ? (
+          <p className={styles.empty}>No matches for “{query}”.</p>
+        ) : (
+          filtered.map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              role="option"
+              ref={idx === index ? selected : undefined}
+              id={`${listId}-${idx}`}
+              tabIndex={-1}
+              aria-selected={idx === index}
+              className={styles.item}
+              data-active={idx === index || undefined}
+              onMouseMove={() => setActive(idx)}
+              onClick={item.run}
+            >
+              <span className={styles.group}>{item.group}</span>
+              <Icon name={item.icon} size={14} className={styles.itemIcon} />
+              <span className={styles.label}>{item.label}</span>
+              {item.detail && <span className={styles.detail}>{item.detail}</span>}
+            </button>
+          ))
+        )}
+      </div>
+    </dialog>
   );
 }

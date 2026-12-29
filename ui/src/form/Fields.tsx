@@ -28,7 +28,7 @@ function Support({ id, field, error }: { id: string; field: Field; error?: strin
   const text = error ?? field.description;
   if (!text) return null;
   return (
-    <p id={id} className={styles.support} data-error={Boolean(error)}>
+    <p id={id} role={error ? "alert" : undefined} className={styles.support} data-error={Boolean(error)}>
       {error && <Icon name="error" size={14} />}
       {text}
     </p>
@@ -231,7 +231,7 @@ export function ListField({ field, value, error, onChange }: FieldProps) {
     const parts = text
       .split(",")
       .map((p) => p.trim())
-      .filter((p) => p && !items.includes(p));
+      .filter((p, i, parts) => p && !items.includes(p) && parts.indexOf(p) === i);
     if (parts.length) onChange([...items, ...parts]);
     setDraft("");
   };
@@ -272,6 +272,7 @@ export function ListField({ field, value, error, onChange }: FieldProps) {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
             onBlur={() => draft && add(draft)}
+            aria-invalid={Boolean(error)}
             aria-describedby={`${id}-support`}
             spellCheck={false}
           />
@@ -318,7 +319,10 @@ export function FileField({ field, value, error, onChange }: FieldProps) {
   const choose = async () => {
     if (desktop) {
       setFailed(undefined);
-      const picked = await pickFile(field.accept);
+      const picked = await pickFile(field.accept).catch((err: Error) => {
+        setFailed(err.message);
+        return null;
+      });
       if (picked) {
         setUpload({ state: "done", name: picked.name, size: picked.size });
         onChange(picked.path);
@@ -343,9 +347,11 @@ export function FileField({ field, value, error, onChange }: FieldProps) {
         (fraction) => setUpload({ state: "sending", name: file.name, fraction }),
         controller.signal,
       );
+      if (controller.signal.aborted) return;
       setUpload({ state: "done", name: saved.name, size: saved.size });
       onChange(saved.path);
     } catch (e) {
+      if (controller.signal.aborted) return;
       setUpload({ state: "idle" });
       if (!(e instanceof DOMException && e.name === "AbortError"))
         setFailed(e instanceof Error ? e.message : "The upload failed");
@@ -385,7 +391,7 @@ export function FileField({ field, value, error, onChange }: FieldProps) {
 
   const problem = error ?? failed;
   const shown =
-    upload.state === "done" ? upload : path ? { name: baseName(path), size: undefined } : undefined;
+    upload.state === "done" && path ? upload : path ? { name: baseName(path), size: undefined } : undefined;
   return (
     <div className={styles.group}>
       <span id={`${id}-label`}>
@@ -398,6 +404,8 @@ export function FileField({ field, value, error, onChange }: FieldProps) {
         data-filled={shown ? true : undefined}
         aria-labelledby={`${id}-label`}
         aria-describedby={`${id}-support`}
+        aria-invalid={Boolean(problem)}
+        tabIndex={-1}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -458,11 +466,25 @@ export function FileField({ field, value, error, onChange }: FieldProps) {
           </div>
         )}
       </section>
-      <p id={`${id}-support`} className={styles.support} data-error={Boolean(problem)}>
+      <p
+        role={problem ? "alert" : undefined}
+        id={`${id}-support`}
+        className={styles.support}
+        data-error={Boolean(problem)}
+      >
         {problem && <Icon name="error" size={14} />}
         {problem ?? field.description}
       </p>
-      <button type="button" className={styles.switchMode} onClick={() => setTyping(true)}>
+      <button
+        type="button"
+        className={styles.switchMode}
+        disabled={upload.state === "sending"}
+        onClick={() => {
+          setUpload({ state: "idle" });
+          setFailed(undefined);
+          setTyping(true);
+        }}
+      >
         {desktop ? "Type a file path instead" : "Type a path on the server instead"}
       </button>
     </div>

@@ -1,5 +1,5 @@
 .head {
-  padding-block: 48px 40px;
+  padding-block: 40px 30px;
 }
 
 /* the small print sits level with the title's last line, like a note beside a heading */
@@ -30,23 +30,21 @@
 .crumb {
   display: flex;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 12px;
   font-size: 13px;
   line-height: 20px;
   color: var(--ink-3);
 }
 
 .title {
-  font-size: 40px;
-  font-weight: 700;
-  font-stretch: 96%;
-  line-height: 44px;
-  letter-spacing: -0.032em;
+  font: 520 50px/1.08 var(--font-serif);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
 }
 
 .lede {
-  max-width: 620px;
-  margin-top: 12px;
+  max-width: 72ch;
+  margin-top: 8px;
   font-size: 16px;
   line-height: 24px;
   color: var(--ink-2);
@@ -71,7 +69,7 @@
   }
 
   .title {
-    font-size: 32px;
+    font-size: 36px;
     line-height: 36px;
   }
 }

@@ -13,6 +13,7 @@ import styles from "./graph3d.module.css";
 import { day, type Highlight, plural } from "./logic";
 import type { Commit, HistoryData } from "./types";
 
+type CameraPreset = "reset" | "top" | "side";
 type SceneMode = "tree" | "network";
 
 interface TooltipInfo {
@@ -130,10 +131,8 @@ export function CommitGraph3D({
   const hostRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<SceneMode>("tree");
   const [followHead, setFollowHead] = useState(true);
-  const [cameraCmd, setCameraCmd] = useState<{ kind: "reset" | "top" | "side"; seq: number }>({
-    kind: "reset",
-    seq: 0,
-  });
+  const setCamera = useRef<((preset: CameraPreset) => void) | null>(null);
+  const invalidate = useRef<(() => void) | null>(null);
   const [tooltip, setTooltip] = useState<TooltipInfo | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
 
@@ -143,6 +142,10 @@ export function CommitGraph3D({
   // Keep latest callbacks/props in refs so the animation loop stays buttery without rebuilding WebGL
   const stateRef = useRef({ upTo, selected, highlight, visibleRows, followHead, onSelectCommit, onPickFile });
   stateRef.current = { upTo, selected, highlight, visibleRows, followHead, onSelectCommit, onPickFile };
+
+  // Schedule one frame when React changes the graph, even if the camera is idle.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: changes are read from stateRef in the renderer
+  useEffect(() => invalidate.current?.(), [upTo, selected, highlight, visibleRows, followHead]);
 
   // Precompute 3D commit coordinates (oldest left -> newest right)
   const treeCoords = useMemo(() => {
@@ -176,12 +179,11 @@ export function CommitGraph3D({
     }
     setWebglError(null);
 
-    const width = Math.max(container.clientWidth, 320);
+    const width = Math.max(container.clientWidth, 1);
     const height = Math.max(container.clientHeight, 440);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
+    container.replaceChildren(renderer.domElement);
 
     const dark = isDarkTheme();
     const bgHex = dark ? 0x050506 : 0xfafaf9;
@@ -228,7 +230,8 @@ export function CommitGraph3D({
     let edgeLines: THREE.LineSegments | null = null;
     const edgeCommitRows: number[] = [];
     let haloRing: THREE.Mesh | null = null;
-    const disposables: { dispose: () => void }[] = [sphereGeo, nodeMat];
+    const disposables: { dispose: () => void }[] = [sphereGeo, nodeMat, grid];
+    const tagRings = new Map<number, THREE.Mesh>();
 
     if (mode === "tree") {
       const count = data.commits.length;
@@ -300,6 +303,7 @@ export function CommitGraph3D({
         ring.position.copy(pos);
         ring.rotation.x = Math.PI / 2;
         scene.add(ring);
+        tagRings.set(row, ring);
       });
 
       // Selection / HEAD pulsing ring
@@ -377,6 +381,7 @@ export function CommitGraph3D({
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObject(instanced, false);
       const hitIdx = hits[0]?.instanceId ?? null;
+      if (hoveredIdx !== hitIdx) invalidate.current?.();
       hoveredIdx = hitIdx;
       renderer.domElement.style.cursor = hitIdx !== null ? "pointer" : "grab";
 
@@ -438,6 +443,7 @@ export function CommitGraph3D({
     };
 
     const onPointerLeave = () => {
+      if (hoveredIdx !== null) invalidate.current?.();
       hoveredIdx = null;
       setTooltip(null);
     };
@@ -448,18 +454,29 @@ export function CommitGraph3D({
     renderer.domElement.addEventListener("pointerleave", onPointerLeave);
 
     const resize = new ResizeObserver(() => {
-      const w = Math.max(container.clientWidth, 320);
+      const w = Math.max(container.clientWidth, 1);
       const h = Math.max(container.clientHeight, 440);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      requestFrame();
     });
     resize.observe(container);
 
     // Animation loop: updates dynamic replay visibility, highlight colors, and smooth Follow HEAD
     let raf = 0;
-    let lastCameraSeq = cameraCmd.seq;
-    const applyCameraPreset = (kind: "reset" | "top" | "side") => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let dirty = true;
+    let selectedPos: THREE.Vector3 | null = null;
+    const requestFrame = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    invalidate.current = () => {
+      dirty = true;
+      requestFrame();
+    };
+    controls.addEventListener("change", requestFrame);
+    setCamera.current = (kind) => {
       if (mode === "network") {
         if (kind === "top") camera.position.set(0, 30, 0.1);
         else if (kind === "side") camera.position.set(28, 3, 0);
@@ -483,75 +500,81 @@ export function CommitGraph3D({
     };
 
     const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      if (cameraCmd.seq !== lastCameraSeq) {
-        lastCameraSeq = cameraCmd.seq;
-        applyCameraPreset(cameraCmd.kind);
-      }
-
+      raf = 0;
       if (mode === "tree") {
         const { upTo: curUpTo, selected: curSel, highlight: curHi, visibleRows: curVis } = stateRef.current;
         const count = data.commits.length;
-        let selectedPos: THREE.Vector3 | null = null;
+        // Orbiting and halo animation do not change per-commit matrices or colors.
+        if (dirty) {
+          dirty = false;
+          selectedPos = null;
+          for (const [row, ring] of tagRings) ring.visible = row >= curUpTo;
 
-        for (let row = 0; row < count; row++) {
-          const c = data.commits[row];
-          const pos = treeCoords[row];
-          if (!c || !pos) continue;
-          const hiddenByReplay = row < curUpTo;
-          if (hiddenByReplay) {
-            dummy.position.set(0, -9999, 0);
-            dummy.scale.setScalar(0.001);
+          for (let row = 0; row < count; row++) {
+            const c = data.commits[row];
+            const pos = treeCoords[row];
+            if (!c || !pos) continue;
+            const hiddenByReplay = row < curUpTo;
+            if (hiddenByReplay) {
+              dummy.position.set(0, -9999, 0);
+              dummy.scale.setScalar(0.001);
+              dummy.updateMatrix();
+              instanced.setMatrixAt(row, dummy.matrix);
+              continue;
+            }
+            const isSel = curSel === c.hash;
+            const isLit = curHi ? curHi.rows.has(row) : false;
+            const matchesFilter = curVis ? curVis.has(row) : true;
+            const isFlagged = c.notes.some((n) => n.flagged);
+            const isHov = hoveredIdx === row;
+
+            const baseScale = 0.24 + Math.min(0.42, Math.log2(c.files_changed + 1) * 0.1);
+            const scale = baseScale * (isSel ? 1.55 : isHov ? 1.35 : isLit ? 1.25 : matchesFilter ? 1 : 0.55);
+            dummy.position.copy(pos);
+            dummy.scale.setScalar(scale);
             dummy.updateMatrix();
             instanced.setMatrixAt(row, dummy.matrix);
-            continue;
-          }
-          const isSel = curSel === c.hash;
-          const isLit = curHi ? curHi.rows.has(row) : false;
-          const matchesFilter = curVis ? curVis.has(row) : true;
-          const isFlagged = c.notes.some((n) => n.flagged);
-          const isHov = hoveredIdx === row;
 
-          const baseScale = 0.24 + Math.min(0.42, Math.log2(c.files_changed + 1) * 0.1);
-          const scale = baseScale * (isSel ? 1.55 : isHov ? 1.35 : isLit ? 1.25 : matchesFilter ? 1 : 0.55);
-          dummy.position.copy(pos);
-          dummy.scale.setScalar(scale);
-          dummy.updateMatrix();
-          instanced.setMatrixAt(row, dummy.matrix);
-
-          if (isSel || isLit) {
-            tmpColor.setHex(blueHex);
-            if (isSel) selectedPos = pos;
-          } else if (!matchesFilter || (curHi && !isLit)) {
-            tmpColor.setHex(dimHex);
-          } else if (isFlagged) {
-            tmpColor.setHex(redHex);
-          } else {
-            tmpColor.setHex(normalHex);
-          }
-          instanced.setColorAt(row, tmpColor);
-        }
-        instanced.instanceMatrix.needsUpdate = true;
-        if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
-
-        // Replay edge slicing via drawRange
-        if (edgeLines && edgeCommitRows.length > 0) {
-          let firstVisibleSeg = 0;
-          if (curUpTo > 0) {
-            while (
-              firstVisibleSeg < edgeCommitRows.length &&
-              (edgeCommitRows[firstVisibleSeg] ?? 0) < curUpTo
-            ) {
-              firstVisibleSeg++;
+            if (isSel || isLit) {
+              tmpColor.setHex(blueHex);
+              if (isSel) selectedPos = pos;
+            } else if (!matchesFilter || (curHi && !isLit)) {
+              tmpColor.setHex(dimHex);
+            } else if (isFlagged) {
+              tmpColor.setHex(redHex);
+            } else {
+              tmpColor.setHex(normalHex);
             }
+            instanced.setColorAt(row, tmpColor);
           }
-          edgeLines.geometry.setDrawRange(firstVisibleSeg * 2, (edgeCommitRows.length - firstVisibleSeg) * 2);
+          instanced.instanceMatrix.needsUpdate = true;
+          if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
+
+          // Replay edge slicing via drawRange
+          if (edgeLines && edgeCommitRows.length > 0) {
+            let firstVisibleSeg = 0;
+            if (curUpTo > 0) {
+              while (
+                firstVisibleSeg < edgeCommitRows.length &&
+                (edgeCommitRows[firstVisibleSeg] ?? 0) < curUpTo
+              ) {
+                firstVisibleSeg++;
+              }
+            }
+            edgeLines.geometry.setDrawRange(
+              firstVisibleSeg * 2,
+              (edgeCommitRows.length - firstVisibleSeg) * 2,
+            );
+          }
         }
 
         // Smooth Follow HEAD when replaying
         if (stateRef.current.followHead && curUpTo > 0 && curUpTo < count) {
           const tip = treeCoords[curUpTo];
-          if (tip) controls.target.lerp(tip, 0.08);
+          if (tip && controls.target.distanceToSquared(tip) > 0.0001) {
+            controls.target.lerp(tip, motion.matches ? 1 : 0.08);
+            requestFrame();
+          }
         }
 
         if (haloRing) {
@@ -559,8 +582,9 @@ export function CommitGraph3D({
           haloRing.visible = beacon !== null;
           if (beacon) {
             haloRing.position.copy(beacon);
-            haloRing.rotation.z = now * 0.0018;
-            haloRing.rotation.x = Math.PI / 2 + Math.sin(now * 0.002) * 0.35;
+            haloRing.rotation.z = motion.matches ? 0 : now * 0.0018;
+            haloRing.rotation.x = Math.PI / 2 + (motion.matches ? 0 : Math.sin(now * 0.002) * 0.35);
+            if (!motion.matches) requestFrame();
           }
         }
       }
@@ -568,9 +592,12 @@ export function CommitGraph3D({
       controls.update();
       renderer.render(scene, camera);
     };
-    raf = requestAnimationFrame(tick);
+    requestFrame();
 
     return () => {
+      invalidate.current = null;
+      setCamera.current = null;
+      controls.removeEventListener("change", requestFrame);
       cancelAnimationFrame(raf);
       resize.disconnect();
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
@@ -579,9 +606,11 @@ export function CommitGraph3D({
       renderer.domElement.removeEventListener("pointerleave", onPointerLeave);
       controls.dispose();
       for (const d of disposables) d.dispose();
+      instanced.dispose();
       renderer.dispose();
+      renderer.domElement.remove();
     };
-  }, [data, mode, network, treeCoords, cameraCmd]);
+  }, [data, mode, network, treeCoords]);
 
   if (webglError) {
     return <p className={styles.fallback}>{webglError}</p>;
@@ -613,25 +642,13 @@ export function CommitGraph3D({
           )}
         </div>
         <div className={styles.camGroup}>
-          <button
-            type="button"
-            className={styles.camBtn}
-            onClick={() => setCameraCmd((c) => ({ kind: "reset", seq: c.seq + 1 }))}
-          >
+          <button type="button" className={styles.camBtn} onClick={() => setCamera.current?.("reset")}>
             Reset
           </button>
-          <button
-            type="button"
-            className={styles.camBtn}
-            onClick={() => setCameraCmd((c) => ({ kind: "top", seq: c.seq + 1 }))}
-          >
+          <button type="button" className={styles.camBtn} onClick={() => setCamera.current?.("top")}>
             Top
           </button>
-          <button
-            type="button"
-            className={styles.camBtn}
-            onClick={() => setCameraCmd((c) => ({ kind: "side", seq: c.seq + 1 }))}
-          >
+          <button type="button" className={styles.camBtn} onClick={() => setCamera.current?.("side")}>
             Side
           </button>
           {mode === "tree" && (
@@ -649,7 +666,10 @@ export function CommitGraph3D({
           <div
             className={styles.tooltip}
             data-tone={tooltip.tone}
-            style={{ left: Math.min(tooltip.x + 14, 520), top: Math.max(10, tooltip.y - 12) }}
+            style={{
+              left: `clamp(6px, ${tooltip.x + 14}px, 100% - 308px)`,
+              top: `clamp(6px, ${tooltip.y - 12}px, 100% - 160px)`,
+            }}
           >
             <p className={styles.tipTitle}>{tooltip.title}</p>
             <p className={styles.tipSub}>{tooltip.subtitle}</p>

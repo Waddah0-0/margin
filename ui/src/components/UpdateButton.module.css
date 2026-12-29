@@ -145,3 +145,13 @@
   color: var(--ink-2);
   white-space: nowrap;
 }
+
+@media (max-width: 760px) {
+  .popover { position: fixed; right: 16px; top: 52px; width: min(360px, calc(100% - 32px)); }
+  .trigger { height: 34px; }
+}
+
+@media (max-width: 380px) {
+  .trigger { width: 34px; justify-content: center; padding: 0; }
+  .trigger span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

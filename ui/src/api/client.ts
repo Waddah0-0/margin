@@ -26,8 +26,11 @@ export const API_URL: string = (import.meta.env.VITE_API_URL ?? "http://127.0.0.
 /** Where the API is, for messages: the page's own address when they are served together. */
 export const API_LABEL: string = API_URL || globalThis.location?.origin || "this address";
 
-// fetch is looked up per request (not captured once), so tests can stub it
-export const api = createClient<paths>({ baseUrl: API_URL, fetch: (request) => globalThis.fetch(request) });
+// Use an absolute URL for Request even in same-origin mode (including Node's fetch in tests).
+export const api = createClient<paths>({
+  baseUrl: API_URL || globalThis.location?.origin,
+  fetch: (request) => globalThis.fetch(request),
+});
 
 /** The API could not be reached at all (not started, wrong port, CORS). */
 export class ApiUnreachable extends Error {
@@ -76,6 +79,21 @@ export async function call<T>(
     );
   }
   return outcome.data;
+}
+
+export async function startRun(
+  agentId: string,
+  payload: Record<string, unknown>,
+  llm?: { provider: Schemas["ProviderView"]["id"]; model: string } | null,
+): Promise<string> {
+  const query = llm ? { provider: llm.provider, model: llm.model || undefined } : undefined;
+  const created = await call(
+    api.POST("/agents/{agent_id}/runs", {
+      params: { path: { agent_id: agentId }, query },
+      body: payload,
+    }),
+  );
+  return created.run_id;
 }
 
 export const isFinished = (status: RunStatus) => status === "done" || status === "cancelled";

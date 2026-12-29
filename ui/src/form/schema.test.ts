@@ -87,6 +87,19 @@ describe("buildPayload", () => {
     });
   });
 
+  it("checks the trimmed value and keeps an explicit auto setting over a boolean default", () => {
+    const fields = fieldsFromSchema({
+      properties: {
+        text: { type: "string", minLength: 3 },
+        flag: { anyOf: [{ type: "boolean" }, { type: "null" }], default: true },
+      },
+    });
+    expect(buildPayload(fields, { text: " x ", flag: null })).toEqual({
+      payload: { flag: null },
+      errors: { text: "At least 3 characters" },
+    });
+  });
+
   it("reports missing and out-of-range values", () => {
     const values = {
       ...initialValues(fields),

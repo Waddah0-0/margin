@@ -211,13 +211,13 @@ function typed(field: Field, value: FormValue): { ok: true; value: unknown } | {
       }
     }
     default: {
-      const text = String(value ?? "");
-      if (!text.trim()) return { ok: true, value: undefined };
+      const text = String(value ?? "").trim();
+      if (!text) return { ok: true, value: undefined };
       if (field.minLength !== undefined && text.length < field.minLength)
         return { ok: false, error: `At least ${field.minLength} characters` };
       if (field.maxLength !== undefined && text.length > field.maxLength)
         return { ok: false, error: `At most ${field.maxLength} characters` };
-      return { ok: true, value: text.trim() };
+      return { ok: true, value: text };
     }
   }
 }
@@ -240,7 +240,8 @@ export function buildPayload(fields: Field[], values: FormValues): Built {
   const payload: Record<string, unknown> = {};
   const errors: Record<string, string> = {};
   for (const field of fields) {
-    const result = typed(field, values[field.name] ?? initialValue(field));
+    const value = values[field.name];
+    const result = typed(field, value === undefined ? initialValue(field) : value);
     if (!result.ok) {
       errors[field.name] = result.error;
       continue;

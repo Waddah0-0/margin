@@ -1,6 +1,6 @@
 .top {
   align-items: center;
-  height: 60px;
+  height: 72px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
 }
 
 .history {
@@ -18,8 +18,10 @@
 }
 
 .brand {
-  display: inline-block;
-  font-size: 19px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 25px;
   font-weight: 750;
   font-stretch: 96%;
   line-height: 28px;
@@ -36,13 +38,13 @@
 
 .nav {
   display: flex;
-  gap: 28px;
+  gap: 32px;
 }
 
 .item {
   position: relative;
-  padding: 20px 0;
-  font-size: 14px;
+  padding: 26px 0;
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-2);
   user-select: none;
@@ -79,19 +81,19 @@
 .tools {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 18px;
 }
 
 .quickBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 8px;
+  gap: 8px;
+  height: 34px;
+  padding: 0 9px;
   border: 1px solid var(--rule);
   border-radius: var(--radius);
-  font-size: 12px;
-  color: var(--ink-3);
+  font-size: 13px;
+  color: var(--ink-2);
   transition:
     color var(--fast) var(--ease),
     border-color var(--fast) var(--ease),
@@ -105,6 +107,8 @@
 }
 
 .quickKey {
+  margin-left: 12px;
+  color: var(--ink-3);
   font-family: var(--font-mono);
   font-size: 11px;
 }
@@ -148,7 +152,7 @@
 
 .foot {
   margin-top: auto;
-  padding-top: 48px;
+  padding-top: 28px;
 }
 
 .footLine {
@@ -164,6 +168,8 @@
 }
 
 .api {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -185,31 +191,49 @@
   background: var(--red);
 }
 
+@media (max-width: 1100px) {
+  .history .iconBtn { width: 22px; }
+  .brand { font-size: 22px; gap: 6px; }
+  .quickLabel, .docs { display: none; }
+  .quickKey { margin-left: 0; }
+  .nav { gap: 24px; }
+  .tools { gap: 8px; }
+}
+
+@media (max-width: 900px) {
+  .quickKey { display: none; }
+  .quickBtn { border-color: transparent; padding: 0; justify-content: center; width: 32px; }
+  .nav { gap: 16px; }
+  .bar { gap: 10px; }
+}
+
 @media (max-width: 760px) {
   .top {
-    display: flex;
-    gap: 16px;
-    height: 52px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    padding-left: 0;
+    height: auto;
   }
 
-  .brandCell {
-    gap: 6px;
-  }
-
-  .bar {
-    flex: 1;
-  }
-
-  .nav {
-    gap: 18px;
-  }
-
-  .item {
-    padding: 16px 0;
-  }
-
-  .docs,
-  .quickKey {
-    display: none;
-  }
+  .brandCell { justify-content: start; height: 56px; gap: 14px; }
+  .history .iconBtn { width: 32px; height: 36px; }
+  .bar { display: contents; }
+  .tools { grid-area: 1 / 2; }
+  .tools .iconBtn, .quickBtn { width: 36px; height: 38px; }
+  .nav { grid-column: 1 / -1; justify-content: space-between; gap: 0; }
+  .item { padding: 10px 0 12px; font-size: 14px; }
+  .foot { padding-top: 0; }
+  .footLine { gap: 12px 22px; }
+  .api { width: 100%; }
 }
+
+@media (max-width: 480px) {
+  .history { display: none; }
+  .tools { gap: 2px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .brand img { outline: 1px solid var(--rule-2); border-radius: 4px; }
+}
+:global(:root[data-theme="dark"]) .brand img { outline: 1px solid var(--rule-2); border-radius: 4px; }

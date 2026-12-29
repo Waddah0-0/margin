@@ -4,7 +4,7 @@
 
 .content {
   min-width: 0;
-  padding: 22px 0 44px;
+  padding: 22px 0 28px;
   border-top: 1px solid var(--rule);
 }
 
@@ -13,7 +13,7 @@
 }
 
 .label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 650;
   line-height: 20px;
   letter-spacing: 0.005em;
@@ -53,10 +53,13 @@
 
 .head {
   margin-top: 8px;
+  align-items: center;
 }
 
 .head .label {
-  line-height: 36px;
+  font-size: 15px;
+  line-height: 42px;
+  letter-spacing: -0.01em;
 }
 
 .headContent {
@@ -64,9 +67,9 @@
   align-items: center;
   justify-content: flex-end;
   gap: 16px;
-  min-height: 36px;
-  border-top: 1px solid var(--ink);
-  font-size: 12.5px;
+  min-height: 42px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 13px;
   color: var(--ink-2);
 }
 
@@ -85,7 +88,7 @@
   }
 
   .content {
-    padding: 8px 0 32px;
+    padding: 12px 0 24px;
     border-top: 0;
   }
 
@@ -103,14 +106,15 @@
   }
 
   .head {
-    position: relative;
-    border-top: 1px solid var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-left: calc(var(--line-x) + 2px);
+    padding-left: 0;
+    border-bottom: 1px solid var(--ink);
   }
 
   .headContent {
-    position: absolute;
-    top: 0;
-    right: 0;
-    border-top: 0;
+    border-bottom: 0;
   }
 }

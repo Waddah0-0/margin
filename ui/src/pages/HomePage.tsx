@@ -3,8 +3,10 @@ import { useAgents, useRuns } from "../api/hooks";
 import { AgentIndex } from "../components/AgentIndex";
 import { Block, ListHead } from "../components/Block";
 import { GitMissingBanner } from "../components/GitMissingBanner";
+import { Icon } from "../components/Icon";
 import { Launcher } from "../components/Launcher";
 import { LoadingIndicator } from "../components/Loading";
+import { PaperSketch } from "../components/PaperSketch";
 import { RunList } from "../components/RunList";
 import { EmptyState, ErrorState } from "../components/States";
 import styles from "./pages.module.css";
@@ -22,11 +24,16 @@ export function HomePage() {
       {showGitWarning && <GitMissingBanner />}
 
       {(loading || list.length > 0) && (
-        <Block rule={false} level={1} label="New run" className={styles.launch}>
-          <p className={styles.pitch}>
-            Small agents that show their work. Every finding comes with the evidence behind it, so you can
-            check it instead of taking its word.
-          </p>
+        <Block rule={false} label="Workspace" level={0} className={styles.launch}>
+          <div className={styles.intro}>
+            <div>
+              <h1>
+                Run an <em>agent</em>
+              </h1>
+              <p>Every finding comes with evidence you can check.</p>
+            </div>
+            <PaperSketch />
+          </div>
           {loading ? (
             <LoadingIndicator label="Loading agents" />
           ) : (
@@ -35,7 +42,15 @@ export function HomePage() {
         </Block>
       )}
 
-      {agents.error && <ErrorState error={agents.error} onRetry={agents.reload} />}
+      {agents.error && (
+        <ErrorState
+          error={agents.error}
+          onRetry={() => {
+            agents.reload();
+            if (runs.error) runs.reload();
+          }}
+        />
+      )}
 
       {agents.data && list.length === 0 && (
         <EmptyState title="No agents installed">
@@ -50,18 +65,20 @@ export function HomePage() {
         <section className={styles.section}>
           <ListHead label="Agents" count={list.length}>
             <Link to="/agents" className="link" viewTransition>
-              All agents
+              All agents <Icon name="forward" size={15} />
             </Link>
           </ListHead>
-          <AgentIndex agents={list} gitAvailable={gitAvailable} />
+          <AgentIndex compact agents={list} gitAvailable={gitAvailable} />
         </section>
       )}
+
+      {runs.error && !agents.error && <ErrorState error={runs.error} onRetry={runs.reload} />}
 
       {runs.data && runs.data.length > 0 && (
         <section className={styles.section}>
           <ListHead label="Recent runs">
             <Link to="/runs" className="link" viewTransition>
-              All runs
+              All runs <Icon name="forward" size={15} />
             </Link>
           </ListHead>
           <RunList runs={runs.data} agents={list} />
